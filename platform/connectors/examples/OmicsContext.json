@@ -1,0 +1,23 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "prototype",
+    "model": null,
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "OmicsContext",
+  "localization": "secreted",
+  "expression_tpm": null,
+  "host_organism": "Escherichia coli",
+  "codon_adaptation": 0.951,
+  "pause_sites_preserved": "4/7",
+  "trna_pool_ref": null,
+  "substitute_ratio": 1.0,
+  "discrimination_factor": 12.9,
+  "proofreading_efficiency": 0.95
+}

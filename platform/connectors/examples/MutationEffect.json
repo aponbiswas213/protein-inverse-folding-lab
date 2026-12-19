@@ -1,0 +1,25 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "trained",
+    "model": "L3 ridge stability head",
+    "dataset": "Tsuboyama 2023",
+    "dataset_size": "238,203 mutations",
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "MutationEffect",
+  "position": 35,
+  "wildtype": "E",
+  "mutant": "A",
+  "origin": "dna_mutation",
+  "mpnn_logodds": -2.7,
+  "ddg_kcal_mol": 1.23,
+  "ddg_sign_convention": "negative_stabilising",
+  "function_score": null,
+  "binding_ddg_kcal_mol": null,
+  "neighbors10": 20,
+  "rsa": null
+}

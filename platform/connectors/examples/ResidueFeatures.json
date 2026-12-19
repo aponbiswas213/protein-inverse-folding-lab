@@ -1,0 +1,23 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "measured",
+    "model": null,
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "ResidueFeatures",
+  "position": 35,
+  "numbering": "mature",
+  "wildtype": "E",
+  "plddt": 98.0,
+  "neighbors10": 20,
+  "rsa": 0.05,
+  "secondary_structure": null,
+  "interface": true,
+  "ca_xyz_A": null
+}

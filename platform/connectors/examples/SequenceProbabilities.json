@@ -1,0 +1,26 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "measured",
+    "model": "ProteinMPNN v_48_020",
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "SequenceProbabilities",
+  "position": 35,
+  "probabilities": {
+    "E": 0.766,
+    "D": 0.12,
+    "Q": 0.06,
+    "A": 0.054
+  },
+  "top_aa": "E",
+  "confidence": 0.9,
+  "stratum": "core",
+  "abstain": false,
+  "context": "shape_only"
+}

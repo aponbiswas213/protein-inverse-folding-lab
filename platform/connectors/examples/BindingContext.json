@@ -1,0 +1,24 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "RCSB-PDB",
+    "status": "measured",
+    "model": null,
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "BindingContext",
+  "ligand_id": "NAG",
+  "ligand_name": null,
+  "condition": "ligand_on",
+  "interface_positions": [
+    35,
+    52
+  ],
+  "pocket_shape_score": null,
+  "pocket_chemistry_score": null,
+  "retrieval_auroc_ref": null
+}

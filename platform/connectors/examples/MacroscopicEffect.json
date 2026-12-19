@@ -1,0 +1,23 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "prototype",
+    "model": null,
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "MacroscopicEffect",
+  "position": 56,
+  "wildtype": "I",
+  "mutant": "T",
+  "aggregation_propensity_delta": -0.076,
+  "exposure": 0.9,
+  "coupled_aggregation_delta": 0.423,
+  "lof_composite": 0.719,
+  "gof_flag": false,
+  "clinical_claim": false
+}

@@ -1,0 +1,22 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "null",
+    "model": null,
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "EnvironmentContext",
+  "organism": "Gallus gallus",
+  "topt_c": 41.0,
+  "temperature_c": null,
+  "ph": null,
+  "compartment": "secreted",
+  "pressure_atm": null,
+  "adapter_lambda": 0.0,
+  "delta_nll": null
+}

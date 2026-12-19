@@ -1,0 +1,22 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "measured",
+    "model": "AF-P00698-F1",
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "ProteinStructure",
+  "source_kind": "alphafold_accession",
+  "chain_id": "A",
+  "length": 129,
+  "sequence": null,
+  "mean_plddt": 95.0,
+  "residues": [],
+  "pdb_text_ref": null,
+  "signal_peptide_trimmed": true
+}

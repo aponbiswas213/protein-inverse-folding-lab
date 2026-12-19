@@ -1,0 +1,32 @@
+{
+  "protein_id": "P00698",
+  "provenance": {
+    "source": "AlphaFoldDB",
+    "status": "measured",
+    "model": "ProteinMPNN v_48_020",
+    "dataset": null,
+    "dataset_size": null,
+    "licence": null,
+    "notes": null
+  },
+  "schema_version": "1.0.0",
+  "message_type": "DesignedProtein",
+  "design_id": "P00698-design-001",
+  "parent_protein_id": "P00698",
+  "sequence": "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL",
+  "design_method": "proteinmpnn_sample",
+  "sampling_temperature": 0.1,
+  "fixed_positions": [
+    35,
+    52
+  ],
+  "native_recovery": 0.574,
+  "mean_confidence": null,
+  "predicted_ddg_vs_parent": null,
+  "codon_design_host": null,
+  "designed_codon_sequence": null,
+  "experimentally_validated": false,
+  "warnings": [
+    "Backbone inherited from AlphaFold prediction; not experimentally validated."
+  ]
+}
