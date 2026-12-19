@@ -20,6 +20,11 @@ import numpy as np
 import streamlit as st
 import plotly.graph_objects as go
 import protein_core as pc
+import connector_runtime as cr
+import design_engine as de
+import failure_isolation as fi
+from gnn_v2_inference import gnn_v2_probs
+from layer_heads import macro_score, function_score, binding_score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "assets")
@@ -88,21 +93,31 @@ h3{font-size:1.35rem !important;color:#0b1e3f !important}
 .ev{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:800;color:#ffffff !important}
 </style>""", unsafe_allow_html=True)
 
-with open(os.path.join(ASSETS, "results.json")) as _fh:
-    RESULTS = json.load(_fh)
-
-
 def ddg_prediction(P, wt, mut, log_odds, burial, selected=None):
     """Single ΔΔG path for the whole UI: protein_core.predict_ddg_checked
     with the protein's tagged probs_source ("proteinmpnn" library /
     "own_gnn" live+upload). Returns a PredictionRecord — unavailable
     (value None, reason set) for non-ProteinMPNN log-odds, never a
     silently computed number. ΔΔG<0 stabilising; held-out ρ=0.744 (MLP v2; ridge ρ=0.700 fallback)."""
-    return pc.predict_ddg_checked(
+    res = fi.safe_load("ddg_prediction", lambda: pc.predict_ddg_checked(
         wt, mut, log_odds, float(burial),
         log_odds_source=P.get("probs_source", "unknown"),
         seq=P.get("seq"), cas=P.get("ca"), probs=P.get("probs"),
-        pos_index=selected)
+        pos_index=selected))
+    if not res.ok:
+        from records import PredictionRecord
+        return PredictionRecord.unavailable(
+            "ddg_kcal_mol", f"ΔΔG computation failed safely: {res.message}",
+            unit="kcal/mol")
+    pred = res.value
+    check = cr.validate_prediction_record(pred.to_dict())
+    if not check.ok:
+        from records import PredictionRecord
+        return PredictionRecord.unavailable(
+            "ddg_kcal_mol",
+            "ΔΔG withheld: prediction record failed connector validation "
+            f"({'; '.join(check.errors[:3])})", unit="kcal/mol")
+    return pred
 
 
 @st.cache_data
@@ -110,7 +125,7 @@ def library_index():
     return json.load(open(os.path.join(LIB, "index.json")))
 
 
-@st.cache_data
+@st.cache_data(max_entries=8)
 def load_library(accession):
     meta = next(m for m in library_index() if m["accession"] == accession)
     with np.load(os.path.join(LIB, meta["file"])) as z:
@@ -233,7 +248,7 @@ def build_P_from_legacy(parsed, *, name, accession, organism="", note="",
             f"Protein has {len(parsed['seq'])} residues — platform cap is "
             f"{MAX_LEN} for interactive surface/prediction. Use the "
             "residue-range boxes to load a domain (e.g. 1–800) instead.")
-    probs = pc.gnn_probs(parsed)
+    probs = gnn_v2_probs(parsed)  # scaled 3,223-protein GNN, NumPy parity-verified
     verts, faces, colors, v_res, method = pc.surface_mesh(parsed)
     pred = "".join(AA[i] for i in probs.argmax(1))
     recovery = float(np.mean([a == b for a, b in zip(pred, parsed["seq"])]))
@@ -282,6 +297,8 @@ def cached_P(key, builder):
     if key not in cache:
         with st.spinner("Building surface + predicting amino acids…"):
             cache[key] = builder()
+        while len(cache) > 4:  # bound session memory (Phase 7 profile)
+            cache.pop(next(iter(cache)))
     return cache[key]
 
 
@@ -480,7 +497,7 @@ def build_P_from_af_record(mode_key, record, source_kind="live"):
         structure, chain=chain, lo=int(lo) or None, hi=int(hi) or None,
         name=record.name or acc, accession=acc, organism=record.organism,
         source=("AlphaFold DB structure (external prediction, pLDDT) · "
-                "Apon GNN probabilities (own_gnn, 19.8% top-1 held-out)"),
+                "Apon scaled GNN probabilities (own_gnn, 18.8% top-1 cluster-held-out)"),
         source_kind=source_kind,
         structure_filename=f"{acc}.pdb",
         download_note=("Reconstructed PDB from the parsed AlphaFold "
@@ -1336,9 +1353,12 @@ def additive_ddg(design, P):
     if any(wt != mut and (wt not in AA or mut not in AA)
            for wt, mut in zip(P["seq"], design)):
         return None, n
-    pred = pc.additive_ddg_checked(
+    res = fi.safe_load("additive_ddg", lambda: pc.additive_ddg_checked(
         P["seq"], design, P["probs"], np.asarray(P["neigh"], dtype=float),
-        log_odds_source=P.get("probs_source", "unknown"), cas=P.get("ca"))
+        log_odds_source=P.get("probs_source", "unknown"), cas=P.get("ca")))
+    if not res.ok:
+        return None, n
+    pred = res.value
     return (pred.value if pred.available else None), n
 
 
@@ -1410,11 +1430,12 @@ def provenance_cards(P, selected):
             ("Model / version", "Apon's own message-passing GNN, NumPy inference "
              "in-app (ProteinMPNN needs PyTorch, unavailable on this cloud)"),
             ("Training data", "Round-4 scaled GNN: 3,223 proteins / 657,942 "
-             "residues, cluster-level split (harder than protein-level). Note: "
-             "in-app NumPy weights are the earlier 705-protein GNN"),
+             "residues, cluster-level split (harder than protein-level); "
+             "in-app NumPy weights are this scaled GNN (parity-verified: "
+             "max prob diff 3.9e-07 vs PyTorch, held-out reproduced exactly)"),
             ("Benchmark", "scaled GNN 18.8% top-1 on untouched cluster-split test "
-             "(harder split than the 19.8% protein-level result, not a regression); "
-             "in-app weights 19.8% top-1 / 55.5% top-5 — far below "
+             "(harder split than the earlier 19.8% protein-level result, not a "
+             "regression) / 55.5% top-5 — far below "
              f"ProteinMPNN; this protein top-1 recovery {P['recovery']*100:.1f}%"),
             ("Confidence", f"selected residue p(top AA) = {p_top:.2f}; weak model, "
              "so probabilities are soft — read rankings, not exact values"),
@@ -1635,8 +1656,8 @@ try:
                     name=record.title or f"PDB {pid}", accession=pid,
                     source=("RCSB PDB experimental structure (external; "
                             "confidence column is B-factor, not pLDDT) · "
-                            "Apon GNN probabilities (own_gnn, 19.8% top-1 "
-                            "held-out)"),
+                            "Apon scaled GNN probabilities (own_gnn, "
+                            "18.8% top-1 cluster-held-out)"),
                     source_kind="rcsb", structure_filename=f"{pid}.pdb",
                     download_note=("Reconstructed PDB from the parsed RCSB "
                                    "coordinates (selected chain/range, "
@@ -1695,9 +1716,9 @@ try:
                         record, chain=chain, lo=int(lo) or None,
                         hi=int(hi) or None,
                         name=record.title or up.name, accession=stem,
-                        source=(f"Uploaded {record.format} file · Apon GNN "
-                                "probabilities (own_gnn, 19.8% top-1 "
-                                "held-out)"),
+                        source=(f"Uploaded {record.format} file · Apon scaled GNN "
+                                "probabilities (own_gnn, 18.8% top-1 "
+                                "cluster-held-out)"),
                         source_kind="upload",
                         structure_text=data.decode("utf-8", "replace"),
                         structure_filename=up.name,
@@ -1826,11 +1847,15 @@ dl2.download_button("⬇ Download sequence (FASTA)", fasta_text,
 if P["accession"] == "P00698":
     left, right = st.columns([3, 2])
     with left:
-        st.image(os.path.join(ASSETS, "lysozyme_shape_angle.png"),
-                 caption="Blender render (Cycles, real shadows): space-filling lysozyme.")
+        _img = fi.optional_asset(os.path.join(ASSETS, "lysozyme_shape_angle.png"), "lysozyme render")
+        if _img.ok:
+            st.image(_img.value,
+                     caption="Blender render (Cycles, real shadows): space-filling lysozyme.")
     with right:
-        st.video(os.path.join(ASSETS, "lysozyme_turntable.mp4"))
-        st.caption("Blender turntable.")
+        _vid = fi.optional_asset(os.path.join(ASSETS, "lysozyme_turntable.mp4"), "lysozyme turntable")
+        if _vid.ok:
+            st.video(_vid.value)
+            st.caption("Blender turntable.")
 
 # ---------------- interactive 3D ----------------
 st.header("Interactive environment")
@@ -2101,15 +2126,43 @@ else:
 z.metric("Copies carrying it", f"{frac*100:.2f}%")
 w.metric("Exploratory burden index (assumed)", f"{burden:.1f} / 100")
 st.progress(min(1.0, burden/100))
+# L6 learned macro head (gene-held-out AUROC 0.846, NOT clinical) +
+# L3 function/binding availability (measured, no exportable coefficients).
+_macro_res = fi.safe_load("macro_score", lambda: macro_score(
+    wt, mut,
+    ddg_mlp=ddg_pred.value if ddg_pred.available else None,
+    ddg_source=(ddg_pred.metadata or {}).get("head"),
+    log_odds=log_odds, log_odds_source=P.get("probs_source"),
+    burial_count=int(P["neigh"][selected]),
+    plddt=(float(P["plddt"][selected])
+           if P.get("confidence_source") == "pLDDT" else None),
+    seq_length=len(P["seq"])))
+mc1, mc2 = st.columns(2)
+if _macro_res.ok and _macro_res.value.get("available"):
+    mc1.metric("L6 macro score (learned, NOT clinical)",
+               f"{_macro_res.value['score']:.3f}",
+               "gene-held-out AUROC 0.846 [0.822, 0.873]")
+else:
+    _reason = (_macro_res.value.get("reason") if _macro_res.ok
+               else _macro_res.message)
+    mc1.metric("L6 macro score (learned, NOT clinical)", "Unavailable",
+               str(_reason)[:80])
+mc2.caption("L3 function head: measured ρ=0.431 (13 assays / 50,959 singles) "
+            "but no exportable coefficients were saved — unavailable, not "
+            "fabricated. L3 binding head: ρ=0.478 (96 complexes), likewise "
+            "unavailable; interface context is required (no-interface ρ=0.237).")
 
 # ---------------- design studio: create new proteins ----------------
 st.header("🧪 Design studio — create new proteins")
 st.caption("Design new amino-acid sequences for this backbone. "
-           "On-the-fly designs sample each position independently from p(amino acid | backbone) "
-           "at your temperature — faster and works for any protein, but weaker than autoregressive "
-           "sampling because positions do not condition on each other. Fixed residues are held at "
-           "wild type. **Designed sequences are computational candidates: they need folding "
-           "validation (AlphaFold/ESMFold) and experiments before anyone calls them proteins.**")
+           "Default: iterative masked refinement — independent start, then rounds remasking "
+           "low-confidence positions and resampling with a heuristic neighbour-compatibility "
+           "term (benchmarked vs independent sampling: mean logp −0.97 vs −1.01 at T=0.3, "
+           "−1.28 vs −1.76 at T=1.0, at some diversity cost). This is NOT autoregressive "
+           "ProteinMPNN sampling. Fixed residues are held at wild type. **Designed sequences "
+           "are unvalidated candidates: no free no-key folding-validation API is currently "
+           "available (ESMFold legacy API retired; AlphaFold Server/ColabFold are manual "
+           "routes), so the self-consistency proxy below is NOT structure validation.**")
 
 if P["designs"]:
     st.subheader("Precomputed ProteinMPNN designs for this backbone")
@@ -2133,6 +2186,11 @@ dtemp = d1.slider("Sampling temperature", 0.05, 2.0, 0.3, 0.05,
 ndesign = d2.slider("Number of designs", 1, 50, 10)
 dseed = d3.number_input("Random seed", 0, 100000, 37)
 fixed_text = st.text_input("Fixed residues (display numbers/ranges, e.g. 53,70 or 30-40; blank = none)", "")
+dc1, dc2, dc3 = st.columns(3)
+design_method = dc1.selectbox("Sampling method",
+    ["Masked refinement (heuristic neighbour term)", "Independent positions"])
+diversity_w = dc2.slider("Diversity weight (refinement)", 0.0, 4.0, 1.0, 0.5)
+omit_text = dc3.text_input("Omit amino acids (e.g. C,M; blank = none)", "")
 # Round-4 L4/L5 offset adjustments — design exploration only, ProteinMPNN
 # probs only (offset tables were fitted on ProteinMPNN logits; applying
 # them to own-GNN probs would be the same source mismatch as ΔΔG).
@@ -2177,7 +2235,9 @@ def _offset_probs():
             gamma = float(l5.get("gamma", 0.5))
             ratio = np.array([l5["loc_log_ratio"][loc_choice][a] for a in AA])
             logp[stratum == "surface"] += gamma * ratio
-    except Exception:
+    except Exception as _e:
+        st.warning(f"L4/L5 offsets could not be applied ({_e}); sampling "
+                   "from unadjusted probabilities.")
         return probs
     logp -= logp.max(axis=1, keepdims=True)
     q = np.exp(logp)
@@ -2185,11 +2245,30 @@ def _offset_probs():
 
 if st.button("Generate designs"):
     fixed = parse_fixed(fixed_text, P["nums"])
-    designs = pc.sample_designs(_offset_probs(), P["seq"], dtemp, int(ndesign),
-                                seed=int(dseed), fixed=fixed)
-    st.session_state["designs"] = (P["accession"], designs, fixed)
-if st.session_state.get("designs", (None,))[0] == P["accession"]:
-    _, designs, fixed = st.session_state["designs"]
+    _omit = "".join(c for c in omit_text.upper() if c in AA)
+    if design_method.startswith("Masked"):
+        _res = fi.safe_load("design_refinement", lambda: de.sample_masked_refinement(
+            _offset_probs(), P["seq"], n_designs=int(ndesign),
+            temperature=float(dtemp), rounds=5, remask_fraction=0.25,
+            remask_strategy="mixed", fixed=fixed, seed=int(dseed),
+            ca=P["ca"], neighbour_weight=1.5,
+            diversity_weight=float(diversity_w), omit_global=_omit,
+            burial=P["neigh"], return_metadata=True))
+        if _res.ok:
+            designs, design_meta = _res.value
+        else:
+            st.warning(f"Refinement failed safely ({_res.message}); "
+                       "falling back to independent sampling.")
+            designs = pc.sample_designs(_offset_probs(), P["seq"], dtemp,
+                                        int(ndesign), seed=int(dseed), fixed=fixed)
+            design_meta = None
+    else:
+        designs = pc.sample_designs(_offset_probs(), P["seq"], dtemp,
+                                    int(ndesign), seed=int(dseed), fixed=fixed)
+        design_meta = None
+    # Score once at generation time and cache rows in session state:
+    # additive ΔΔG is the expensive part (~1-7 s/panel) and must not be
+    # recomputed on every Streamlit rerun (Phase 7 profile).
     rows = []
     for i, dseq in enumerate(designs):
         sc = pc.design_scores([dseq], P["seq"], P["probs"])[0]
@@ -2197,6 +2276,24 @@ if st.session_state.get("designs", (None,))[0] == P["accession"]:
         rows.append(dict(design=i+1, identity_to_WT=f"{sc['identity']*100:.1f}%",
                          mutations=nm, mean_logp=round(sc["mean_logp"], 3),
                          approx_additive_ΔΔG_kcal=fmt_ddg(dd), sequence=dseq))
+    try:
+        _cmp = de.comparison_table(designs, P["seq"], P["probs"],
+                                   ca=P["ca"], burial=P["neigh"])
+        _proxy = {r["sequence"]: r for r in _cmp}
+        for r in rows:
+            _pr = _proxy.get(r["sequence"], {})
+            r["self_consistency_proxy_NOT_validation"] = round(
+                float(_pr.get("self_consistency_proxy", float("nan"))), 3)
+            r["neighbour_compatibility"] = round(
+                float(_pr.get("neighbour_compatibility", float("nan"))), 3)
+    except Exception:
+        pass
+    st.session_state["designs"] = (P["accession"], designs, fixed, rows, design_meta)
+if st.session_state.get("designs", (None,))[0] == P["accession"]:
+    _saved = st.session_state["designs"]
+    _, designs, fixed = _saved[0], _saved[1], _saved[2]
+    rows = _saved[3] if len(_saved) > 3 else []
+    design_meta = _saved[4] if len(_saved) > 4 else None
     st.dataframe(rows, width="stretch")
     st.caption(f"Fixed residues held at wild type: {len(fixed)}. " + (
                "ΔΔG is an additive sum of single-mutation head predictions — "
@@ -2204,8 +2301,14 @@ if st.session_state.get("designs", (None,))[0] == P["accession"]:
                if ddg_allowed(P) else
                "ΔΔG column is unavailable — own-GNN log-odds cannot feed "
                "the ProteinMPNN-trained head."))
-    fasta = f">{P['accession']}_wildtype\n{P['seq']}\n" + "".join(
-        f">{P['accession']}_design_{i+1}\n{d}\n" for i, d in enumerate(designs))
+    if design_meta:
+        fasta = de.format_fasta(design_meta, wt=P["seq"], probs=P["probs"],
+                                prefix=f"{P['accession']}_design",
+                                include_wt=True)
+    else:
+        fasta = f">{P['accession']}_wildtype\n{P['seq']}\n" + "".join(
+            f">{P['accession']}_design_{i+1} WARNING=unvalidated_candidate\n{d}\n"
+            for i, d in enumerate(designs))
     st.download_button("Download designs + wild type (FASTA)", fasta,
                        file_name=f"{P['accession']}_designs.fasta")
 
@@ -2250,7 +2353,7 @@ layers = [
      "cluster-level split. Apon's scaled GNN 18.8% top-1 on the untouched cluster-split "
      "test (MLP 15.8%, shuffled 4.7%) — lower than the earlier 19.8% because the split is "
      "harder (homologues cannot straddle train/test), not a regression; in-app NumPy "
-     "weights are still the 705-protein GNN. ProteinMPNN kept-residue top-1 43.5%, "
+     "weights are now this scaled GNN (parity-verified vs PyTorch). ProteinMPNN kept-residue top-1 43.5%, "
      "isotonic calibration ECE 0.0050, abstention 90% accuracy at 19% coverage. "
      "Family split is a k-mer cluster approximation, not MMseqs2.",
      "reliability_by_burial.png"),
@@ -2287,7 +2390,7 @@ layers = [
      "fig_L5_pause_and_burden.png"),
     ("L6 · Macroscopic effect", "proto", "PROTOTYPE",
      "Round 4: learned mixing weights, gene-held-out, 5,298 ClinVar variants / 78 genes: "
-     "AUROC 0.844 [0.820, 0.870] vs ΔΔG-alone 0.815. Aggregation term adds nothing once "
+     "AUROC 0.846 [0.822, 0.873] (no-aggregation model, wired into mutation explorer) vs ΔΔG-alone 0.815. Aggregation term adds nothing once "
      "exposure/stability are in — the Round-1 aggregation failure is now quantified, not "
      "hidden. Research sanity check only, NOT clinical, no diagnostic claim.",
      None),
