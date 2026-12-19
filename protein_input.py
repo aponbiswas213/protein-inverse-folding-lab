@@ -1072,14 +1072,19 @@ def log_odds_from_probs(probs, wt: str, mut: str, index: int,
 def predict_ddg_checked(wt: str, mut: str, log_odds, burial: float, *,
                         log_odds_source=None,
                         stability_head=None,
-                        head_path: Optional[str] = None) -> PredictionRecord:
+                        head_path: Optional[str] = None,
+                        seq=None, cas=None, probs=None,
+                        pos_index=None) -> PredictionRecord:
     """L3 ΔΔG prediction with a mandatory log-odds source check.
 
     ``log_odds`` may be a TaggedLogOdds or a float plus ``log_odds_source=``.
     Only ProteinMPNN log-odds are accepted (the head's training feature);
     own-GNN / LigandMPNN / unknown sources return an unavailable
     PredictionRecord explaining why, never a silently-computed number.
-    ΔΔG < 0 = stabilising, kcal/mol.
+    ΔΔG < 0 = stabilising, kcal/mol. When full context (seq, Cα coords,
+    Lx20 ProteinMPNN probs, pos_index) is supplied, the Round-4 MLP v2
+    head (98 rich features, held-out ρ=0.744) is used; otherwise the
+    18-feature ridge (ρ=0.700) fallback. Guard unchanged either way.
     """
     if isinstance(log_odds, TaggedLogOdds):
         source = log_odds.source
@@ -1114,6 +1119,28 @@ def predict_ddg_checked(wt: str, mut: str, log_odds, burial: float, *,
                 source="L3 stability head (ProteinMPNN log-odds)",
                 evidence=EvidenceCategory.INTERNAL),
             metadata={"log_odds_source": source.value, "wt": wt, "mut": mut})
+    if seq is not None and cas is not None and probs is not None \
+            and pos_index is not None and stability_head is None \
+            and head_path is None:
+        try:
+            import numpy as _np
+            import stability_mlp_v2_inference as _mlp
+            _probs = _np.asarray(probs, float)
+            _logp = _np.log(_np.clip(_probs, 1e-12, None))
+            _ddg = _mlp.predict_ddg(seq, _np.asarray(cas, float), _logp,
+                                    int(pos_index) + 1, wt, mut)
+            return PredictionRecord(
+                kind="ddg_kcal_mol", value=float(_ddg), unit="kcal/mol",
+                provenance=Provenance(
+                    source="L3 stability MLP v2 (ProteinMPNN log-odds)",
+                    method="3-seed MLP ensemble 98->64->32->1, NumPy export; "
+                           "held-out Spearman ρ=0.744, FireProt ρ=0.629",
+                    evidence=EvidenceCategory.INTERNAL),
+                metadata={"log_odds_source": source.value, "log_odds": value,
+                          "wt": wt, "mut": mut, "burial_ca10": float(burial),
+                          "head": "stability_mlp_v2"})
+        except Exception:
+            pass  # fall through to ridge; never crash the UI on the head
     head = _load_stability_head(stability_head, head_path)
     chem = head["chemistry_tables"]
     hydro = chem["kyte_doolittle_hydrophobicity"]
@@ -1154,7 +1181,8 @@ def predict_ddg_checked(wt: str, mut: str, log_odds, burial: float, *,
 def additive_ddg_checked(wt_seq: str, mut_seq: str, probs, burial, *,
                          log_odds_source=None,
                          stability_head=None,
-                         head_path: Optional[str] = None) -> PredictionRecord:
+                         head_path: Optional[str] = None,
+                         cas=None) -> PredictionRecord:
     """Additive multi-mutation ΔΔG (epistasis ignored), source-guarded.
 
     ``probs`` is Lx20 in AA order; ``burial`` is a per-position sequence.
@@ -1175,7 +1203,8 @@ def additive_ddg_checked(wt_seq: str, mut_seq: str, probs, burial, *,
         tagged = log_odds_from_probs(probs, wt, mut, i, source)
         pred = predict_ddg_checked(
             wt, mut, tagged, float(burial[i]),
-            stability_head=stability_head, head_path=head_path)
+            stability_head=stability_head, head_path=head_path,
+            seq=wt_seq, cas=cas, probs=probs, pos_index=i)
         if not pred.available:
             pred.metadata["n_mutations"] = sum(
                 1 for a, b in zip(wt_seq, mut_seq) if a != b)

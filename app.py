@@ -92,15 +92,17 @@ with open(os.path.join(ASSETS, "results.json")) as _fh:
     RESULTS = json.load(_fh)
 
 
-def ddg_prediction(P, wt, mut, log_odds, burial):
+def ddg_prediction(P, wt, mut, log_odds, burial, selected=None):
     """Single ΔΔG path for the whole UI: protein_core.predict_ddg_checked
     with the protein's tagged probs_source ("proteinmpnn" library /
     "own_gnn" live+upload). Returns a PredictionRecord — unavailable
     (value None, reason set) for non-ProteinMPNN log-odds, never a
-    silently computed number. ΔΔG<0 stabilising; held-out ρ=0.700."""
+    silently computed number. ΔΔG<0 stabilising; held-out ρ=0.744 (MLP v2; ridge ρ=0.700 fallback)."""
     return pc.predict_ddg_checked(
         wt, mut, log_odds, float(burial),
-        log_odds_source=P.get("probs_source", "unknown"))
+        log_odds_source=P.get("probs_source", "unknown"),
+        seq=P.get("seq"), cas=P.get("ca"), probs=P.get("probs"),
+        pos_index=selected)
 
 
 @st.cache_data
@@ -1336,7 +1338,7 @@ def additive_ddg(design, P):
         return None, n
     pred = pc.additive_ddg_checked(
         P["seq"], design, P["probs"], np.asarray(P["neigh"], dtype=float),
-        log_odds_source=P.get("probs_source", "unknown"))
+        log_odds_source=P.get("probs_source", "unknown"), cas=P.get("ca"))
     return (pred.value if pred.available else None), n
 
 
@@ -1379,8 +1381,9 @@ def provenance_cards(P, selected):
             ("Training data", "Pretrained on PDB backbones (upstream ProteinMPNN); "
              "not retrained here"),
             ("Benchmark", f"this protein top-1 recovery {P['recovery']*100:.1f}%; "
-             "platform L1 calibration: 35.0% top-1, ECE 0.0175 over 320 proteins / "
-             "60,536 residues (core 58.3% vs surface 23.4%)"),
+             "Round-4 L1: ProteinMPNN kept-residue (pLDDT≥70) top-1 43.5%, "
+             "isotonic ECE 0.0050, 90% abstention accuracy at 19% coverage "
+             "(3,223 proteins / 657,942 residues evaluated)"),
             ("Confidence", f"selected residue p(top AA) = {p_top:.2f}; probabilities "
              "are per-position, positions do not condition on each other here"),
             ("Out-of-distribution", "AlphaFold-predicted backbone; no ligand, partner "
@@ -1389,14 +1392,15 @@ def provenance_cards(P, selected):
             ("Limitations", "Shape compatibility only — not function, expression, "
              "or folding kinetics")])
         provenance_card(c2, "Mutation ΔΔG (L3 stability head)", "model", [
-            ("Model / version", "L3 ridge head, 18 features (ProteinMPNN log-odds + "
-             "chemistry + burial), λ=100; exported weights in stability_head.json"),
+            ("Model / version", "L3 stability MLP v2, 3-seed ensemble, 98 rich "
+             "features (ProteinMPNN distribution + chemistry + burial/neighbours); "
+             "NumPy export stability_mlp_v2.npz (ridge ρ=0.700 is fallback only)"),
             ("Training data", "Tsuboyama et al. mega-scale stability: 202 train "
              "proteins / 178,828 single mutations, protein-cluster split"),
-            ("Benchmark", "held-out Spearman ρ = 0.700 (62 proteins), external "
-             "FireProt ρ = 0.601; held-out RMSE 0.87 kcal/mol"),
+            ("Benchmark", "held-out Spearman ρ = 0.744 (62 proteins / 59,375 "
+             "mutations), external FireProt ρ = 0.629; held-out RMSE 0.81 kcal/mol"),
             ("Confidence", "no per-prediction interval is computed — treat as a "
-             "ranking score; stabilising precision@ΔΔG<−0.5 is only 0.36"),
+             "ranking score; MLP almost never predicts ΔΔG<−0.5 (tail compression)"),
             ("Out-of-distribution", "trained on small domains (~40–72 aa, proteolysis "
              "assay); calibration degrades on large natural proteins"),
             ("Limitations", "single mutations only; no epistasis, indels, interface, "
@@ -1405,8 +1409,12 @@ def provenance_cards(P, selected):
         provenance_card(c1, "Inverse-folding probabilities p(AA | backbone)", "model", [
             ("Model / version", "Apon's own message-passing GNN, NumPy inference "
              "in-app (ProteinMPNN needs PyTorch, unavailable on this cloud)"),
-            ("Training data", "705 proteins / 145,257 residues, protein-level split"),
-            ("Benchmark", "held-out top-1 19.8%, top-5 55.5% — far below "
+            ("Training data", "Round-4 scaled GNN: 3,223 proteins / 657,942 "
+             "residues, cluster-level split (harder than protein-level). Note: "
+             "in-app NumPy weights are the earlier 705-protein GNN"),
+            ("Benchmark", "scaled GNN 18.8% top-1 on untouched cluster-split test "
+             "(harder split than the 19.8% protein-level result, not a regression); "
+             "in-app weights 19.8% top-1 / 55.5% top-5 — far below "
              f"ProteinMPNN; this protein top-1 recovery {P['recovery']*100:.1f}%"),
             ("Confidence", f"selected residue p(top AA) = {p_top:.2f}; weak model, "
              "so probabilities are soft — read rankings, not exact values"),
@@ -1417,10 +1425,10 @@ def provenance_cards(P, selected):
             ("Limitations", "direction geometry helps but this is a student-scale "
              "model; library proteins (ProteinMPNN) are the reliable route")])
         provenance_card(c2, "Mutation ΔΔG (L3 stability head)", "unavailable", [
-            ("Model / version", "L3 ridge head — NOT run for this protein"),
+            ("Model / version", "L3 stability MLP v2 — NOT run for this protein"),
             ("Training data", "head was trained with ProteinMPNN v_48_020 "
              "log-odds as its key input feature"),
-            ("Benchmark", "ρ = 0.700 held-out applies only with ProteinMPNN "
+            ("Benchmark", "ρ = 0.744 held-out applies only with ProteinMPNN "
              "log-odds inputs"),
             ("Confidence", "none claimed here"),
             ("Out-of-distribution", "this protein's probabilities come from Apon's "
@@ -2034,8 +2042,8 @@ provenance_cards(P, selected)
 # ---------------- mutation explorer ----------------
 st.header("Mutation explorer")
 if ddg_allowed(P):
-    st.caption("Predicted ΔΔG from the trained L3 stability head (ridge, 238,203 measured mutations; "
-               "held-out Spearman ρ = 0.700, external FireProt ρ = 0.601). ΔΔG < 0 = stabilising. "
+    st.caption("Predicted ΔΔG from the trained L3 stability MLP v2 (238,203 measured mutations; "
+               "held-out Spearman ρ = 0.744, external FireProt ρ = 0.629). ΔΔG < 0 = stabilising. "
                "Ranking knob, not a stabilising-mutation finder. Environment sliders feed a separate "
                "exploratory burden index — assumed weights, not trained, not clinical.")
 else:
@@ -2081,7 +2089,7 @@ else:
              "non-standard wild-type residue")
 # One checked path: pc.predict_ddg_checked via ddg_prediction, tagged with
 # probs_source. Unavailable (own_gnn / non-standard) shows no number.
-ddg_pred = ddg_prediction(P, wt, mut, log_odds, int(P["neigh"][selected]))
+ddg_pred = ddg_prediction(P, wt, mut, log_odds, int(P["neigh"][selected]), selected)
 if ddg_pred.available:
     ddg = ddg_pred.value
     y.metric("Predicted ΔΔG (trained L3 head)", f"{ddg:+.2f} kcal/mol",
@@ -2125,9 +2133,59 @@ dtemp = d1.slider("Sampling temperature", 0.05, 2.0, 0.3, 0.05,
 ndesign = d2.slider("Number of designs", 1, 50, 10)
 dseed = d3.number_input("Random seed", 0, 100000, 37)
 fixed_text = st.text_input("Fixed residues (display numbers/ranges, e.g. 53,70 or 30-40; blank = none)", "")
+# Round-4 L4/L5 offset adjustments — design exploration only, ProteinMPNN
+# probs only (offset tables were fitted on ProteinMPNN logits; applying
+# them to own-GNN probs would be the same source mismatch as ΔΔG).
+use_offsets = False
+target_topt, loc_choice = 37, "none"
+if ddg_allowed(P):
+    use_offsets = st.checkbox(
+        "Apply L4 temperature + L5 localization offsets to sampling "
+        "(Round 4, exploration only — composition shift, not stability proof)",
+        False)
+    if use_offsets:
+        o1, o2 = st.columns(2)
+        target_topt = o1.slider("Design target temperature °C (L4)", 8, 100, 37)
+        loc_choice = o2.selectbox("Localization prior (L5, surface residues)",
+                                  ["none", "membrane", "secreted", "neither"])
+        st.caption("L4: λ=0.75 burial-aware offsets, LOSO ΔNLL −0.00400 but "
+                   "mesophiles hurt at pooled λ and leave-thermophiles-out fails — "
+                   "hot-end exploration, not a thermostability guarantee. "
+                   "L5: γ=0.5 pre-registered prior, Δlog-loss −0.00268 on 648 "
+                   "human proteins. Scores below still use unadjusted probs.")
+else:
+    st.caption("L4/L5 sampling offsets unavailable here: offset tables were "
+               "fitted on ProteinMPNN logits, this protein uses own-GNN probs.")
+
+def _offset_probs():
+    probs = np.asarray(P["probs"], float)
+    if not use_offsets:
+        return probs
+    logp = np.log(np.clip(probs, 1e-12, None))
+    neigh = np.asarray(P["neigh"], float)
+    stratum = np.where(neigh >= 18, "core", np.where(neigh >= 12, "mid", "surface"))
+    try:
+        l4 = json.load(open(os.path.join(ASSETS, "l4_offset_tables.json")))
+        lam = float(l4.get("lambda_median_loso", 0.75))
+        for name in ("core", "mid", "surface"):
+            beta = np.array([l4["beta"][name][a] for a in AA])
+            zbar = float(l4["zbar"][name])
+            mask = stratum == name
+            logp[mask] += lam * beta * ((target_topt - 37) / 10.0 - zbar)
+        if loc_choice != "none":
+            l5 = json.load(open(os.path.join(ASSETS, "l5_offset_tables.json")))
+            gamma = float(l5.get("gamma", 0.5))
+            ratio = np.array([l5["loc_log_ratio"][loc_choice][a] for a in AA])
+            logp[stratum == "surface"] += gamma * ratio
+    except Exception:
+        return probs
+    logp -= logp.max(axis=1, keepdims=True)
+    q = np.exp(logp)
+    return q / q.sum(axis=1, keepdims=True)
+
 if st.button("Generate designs"):
     fixed = parse_fixed(fixed_text, P["nums"])
-    designs = pc.sample_designs(P["probs"], P["seq"], dtemp, int(ndesign),
+    designs = pc.sample_designs(_offset_probs(), P["seq"], dtemp, int(ndesign),
                                 seed=int(dseed), fixed=fixed)
     st.session_state["designs"] = (P["accession"], designs, fixed)
 if st.session_state.get("designs", (None,))[0] == P["accession"]:
@@ -2188,55 +2246,54 @@ if variant_text.strip():
 st.header("The seven layers — measured results")
 layers = [
     ("L1 · Shape → amino acids", "done", "MEASURED",
-     "Calibration at scale (Round 3): 320 proteins, 60,536 residues, 8 taxa — top-1 35.0%, ECE 0.0175; "
-     "core 58.3% vs surface 23.4% recovery. Per-stratum isotonic calibration cuts ECE to 0.0028 "
-     "(global temperature scaling does not beat uncalibrated). Abstention: 90% accuracy at 12.1% coverage. "
-     "Apon's own models on 705 proteins / 145,257 residues: geometric MLP 18.8% top-1 held-out, "
-     "neighbour-direction MLP 19.7%, message-passing GNN 19.8% top-1 / 55.5% top-5 — direction geometry "
-     "is part of the missing signal, still far below ProteinMPNN. Splits are protein-level, not family-level.",
+     "Round 4 scale: 3,223 proteins, 657,942 residues (497,587 pLDDT≥70), 8 taxa, "
+     "cluster-level split. Apon's scaled GNN 18.8% top-1 on the untouched cluster-split "
+     "test (MLP 15.8%, shuffled 4.7%) — lower than the earlier 19.8% because the split is "
+     "harder (homologues cannot straddle train/test), not a regression; in-app NumPy "
+     "weights are still the 705-protein GNN. ProteinMPNN kept-residue top-1 43.5%, "
+     "isotonic calibration ECE 0.0050, abstention 90% accuracy at 19% coverage. "
+     "Family split is a k-mer cluster approximation, not MMseqs2.",
      "reliability_by_burial.png"),
     ("L2 · Binding sites & shape matching", "done", "MEASURED",
-     "48 PDB protein–ligand complexes, 587 interface residues, same model/backbone: interface recovery "
-     "65.5% with ligand vs 49.0% backbone-only vs 62.0% shuffled-ligand control; paired gain +17.0 pp, "
-     "95% CI [+12.7, +21.4] — most of the gain is pocket shape/occupancy, element identity adds ~3–4 points. "
-     "Pocket retrieval (same-ligand AUROC): shape 0.959, chemistry 0.944, combined 0.975. Ligand context "
-     "raises accuracy but not calibration (ECE 0.047 vs 0.045).", None),
+     "Round 4: 200 PDB complexes, 48,907 residues, 2,122 interface residues, 141 ligands. "
+     "Interface recovery 62.6% ligand-on vs 47.2% backbone-only vs 58.6% shuffled-ligand; "
+     "paired gain +15.3 pp, 95% CI [+13.2, +17.5], positive 164/200 — pocket shape/occupancy "
+     "still dominates, element identity adds ~4 points. Pocket retrieval AUROC 0.903, "
+     "deflated from 0.975 at n=48 — the small-sample number was optimistic.", None),
     ("L3 · Mutation", "trained", "TRAINED",
-     "Stability head v2 (MLP-rich) on 238,203 measured mutations, same cluster split: Spearman 0.744 "
-     "held-out, 0.629 external FireProt. The ridge head wired into the mutation explorer above: ρ = 0.700 "
-     "held-out, 0.601 FireProt, vs 0.594 log-odds alone. Function head (ProteinGym DMS, leave-one-assay-out, "
-     "5 assays): mean per-assay ρ = 0.410. Binding head (SKEMPI, grouped CV): ρ = 0.506, but 0.236 without "
-     "interface geometry — partner context is not optional. Stabilising-tail specialist: PR-AUC 0.203, "
-     "precision@500 0.416 — a shortlist tool, not a finder. Opposite ΔΔG sign conventions between datasets "
-     "were caught and unit-checked.",
+     "Stability MLP v2 on 238,203 measured mutations: Spearman ρ = 0.744 held-out, "
+     "0.629 external FireProt — now wired into the mutation explorer above via NumPy "
+     "export (ridge ρ = 0.700 fallback). Function head scaled to 13 ProteinGym assays / "
+     "50,959 singles: mean per-assay ρ = 0.431 leave-one-assay-out (6% of ProteinGym). "
+     "Binding head 96 SKEMPI complexes / 3,550 mutations: ρ = 0.478 grouped CV "
+     "(harder composition than the earlier 0.506 subset). MLP almost never predicts "
+     "strongly stabilising ΔΔG — ranking knob, not a stabilising finder.",
      "l3_mutation_head.png"),
     ("L4 · Environment", "null", "QUALIFIED NULL",
-     "15 taxa, Topt 8–100 °C, 402,409 residues: leave-one-species-out now validates, including Pyrococcus "
-     "at 100 °C held out (ΔNLL −0.0196) and Colwellia at 8 °C (−0.0043); pooled ΔNLL −0.0052 nats/residue, "
-     "shuffled-Topt controls near zero. But leave-all-thermophiles-out still fails — the adapter interpolates "
-     "and modestly extrapolates from thermophile anchors, it does not invent thermophily from mesophiles; "
-     "Thermus itself is slightly hurt (+0.0018). Composition-only testbed, not yet offsets on ProteinMPNN "
-     "logits. pH needs compartment labels; pressure deferred, no joinable dataset.", "l4_figure.png"),
+     "Round 4 decisive test: burial-aware temperature offsets on frozen ProteinMPNN "
+     "logits, 1,755 proteins / 373,184 residues / 15 taxa (8–100 °C). Leave-one-species-out "
+     "ΔNLL −0.00400, Pyrococcus 100 °C −0.0269 — signal survives on the strong base, "
+     "concentrated at the hot end. But mesophiles are hurt at the pooled λ=0.75, and "
+     "leave-all-thermophiles-out still fails (+0.00180): thermophile anchors in training "
+     "are necessary. Design-studio temperature adjustment below is exploration only. "
+     "pH needs compartment labels; pressure deferred.", "l4_figure.png"),
     ("L5 · mRNA / omics / mistranslation", "proto", "PROTOTYPE",
-     "Leakage harness: coding sequence leaks 4.32 bits/position, so it is banned as input; expression, "
-     "localization and tRNA pools are legitimate context. Codon designer across E. coli / yeast / human: "
-     "cross-host adaptation 0.51–0.82, pause sites preserved 4/7 in E. coli, 1/7 in yeast/human. "
-     "Mistranslation burden with L3-derived damage weights: the old placeholder overstated stability damage "
-     "~5–22×; negative controls exactly 0. Omics join on 142 human proteins: joint context model made "
-     "held-out prediction worse; shrunk localization prior −0.0033 nats/residue (exploratory), expression "
-     "clean null (CI includes 0), shuffled control +0.0012.",
+     "Round 4 confirmatory test: pre-registered localization prior (γ=0.5) on "
+     "ProteinMPNN probabilities, 648 human proteins / 41,217 surface residues: "
+     "Δlog-loss −0.00268, shuffled control +0.00019 — small but real. Expression effect "
+     "tiny/provisional. Coding sequence remains banned as input (leakage 4.32 bits/position). "
+     "Codon designer 3 hosts and L3-weighted mistranslation burden remain prototypes; "
+     "annotation circularity not excluded.",
      "fig_L5_pause_and_burden.png"),
     ("L6 · Macroscopic effect", "proto", "PROTOTYPE",
-     "ClinVar panel, 3,197 variants / 40 genes: intrinsic aggregation propensity alone AUROC 0.421 — below "
-     "coin-flip, pathogenic variants lower it on average. Coupling propensity × exposure: 0.669, and the "
-     "amyloid I56T failure flips from −0.076 to +0.137. LoF composite 0.755, but −log-odds alone is 0.751, "
-     "so the composite adds little. Pre-registered 325-variant panel: macro score 0.790, yet predicted ΔΔG "
-     "alone 0.795 pooled — this layer is currently mostly the stability head re-packaged. Assumed weights, "
-     "not trained, not clinical.",
+     "Round 4: learned mixing weights, gene-held-out, 5,298 ClinVar variants / 78 genes: "
+     "AUROC 0.844 [0.820, 0.870] vs ΔΔG-alone 0.815. Aggregation term adds nothing once "
+     "exposure/stability are in — the Round-1 aggregation failure is now quantified, not "
+     "hidden. Research sanity check only, NOT clinical, no diagnostic claim.",
      None),
     ("L7 · Integrated instrument", "done", "MEASURED",
-     "This app: multi-protein platform (library + UniProt search with disambiguation + direct UniProt/PDB/AlphaFold IDs + PDB/mmCIF/FASTA upload + pasted sequence), molecular surface, residue network, mutation explorer wired to the trained L3 ΔΔG head through a source-checked path (ΔΔG withheld for own-GNN proteins), design studio for creating new sequences, "
-     "and every layer's Round 2/3 result with trained / measured / prototype / null labels kept visible. "
+     "This app: multi-protein platform (library + UniProt search with disambiguation + direct UniProt/PDB/AlphaFold IDs + PDB/mmCIF/FASTA upload + pasted sequence), molecular surface, residue network, dissection view, mutation explorer wired to the trained L3 MLP v2 ΔΔG head through a source-checked path (ΔΔG withheld for own-GNN proteins), design studio with optional L4/L5 offset adjustments (exploration only), "
+     "and every layer's Round 4 result with trained / measured / prototype / null labels kept visible. "
      "Each sublayer had to beat the one below it in a controlled test — off vs on vs shuffled — before "
      "being called real. Assumed-weight illustrations (burden index) are labelled as such and kept "
      "separate from trained outputs.", "lysozyme_shape_front.png"),
@@ -2253,7 +2310,7 @@ for i in range(0, len(layers), 2):
 st.markdown("""<div class="card"><h3>Honest limits</h3><p>
 AlphaFold structures are predictions, not experimental data. ProteinMPNN/LigandMPNN were pretrained on
 PDB, so absolute recovery numbers are optimistic; condition differences are the informative part.
-Splits are protein/cluster-level, not yet full family-level everywhere. Nothing here is a clinical
+Round-4 splits are cluster/gene/complex-level where stated, but family split is a k-mer approximation and AlphaFold/ProteinMPNN pretraining leakage is disclosed, not eliminated. Nothing here is a clinical
 predictor. Null results with clean controls count as success — that is what makes this research
 instead of a demo.</p></div>""", unsafe_allow_html=True)
 st.caption("Built layer by layer by Apon Biswas (bioengineering, Dalian University of Technology) with Muse. "
