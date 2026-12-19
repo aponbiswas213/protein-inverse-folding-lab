@@ -6,6 +6,7 @@ Run: streamlit run app.py
 """
 import json, math, os
 import pandas  # fully initialise before plotly validators touch it (py3.14/pandas3)
+import numpy as np
 import streamlit as st
 import plotly.graph_objects as go
 
@@ -19,15 +20,44 @@ VDW = {"C": 1.70, "N": 1.55, "O": 1.52, "S": 1.80}
 st.set_page_config(page_title="Protein Inverse-Folding Lab", page_icon="🧬", layout="wide")
 st.markdown("""
 <style>
-.stApp{background:linear-gradient(180deg,#8f959c 0,#b9bec5 340px,#ffffff 341px,#f4f6f8 100%)}
-h1,h2,h3{color:#14213d}
-.hero{background:rgba(255,255,255,.88);border-radius:18px;padding:22px 26px;
- box-shadow:0 18px 40px rgba(20,30,60,.25);margin-bottom:14px}
-.card{background:#ffffff;border:1px solid #dfe5ec;border-radius:14px;padding:16px 18px;
+/* Forced light, high-contrast theme — readable in any viewer theme */
+:root{color-scheme:light}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],
+[data-testid="stHeader"],section[data-testid="stSidebar"]{
+ background:#f7f8fa !important;color:#111827 !important}
+.stApp *{color:#111827}
+html,body,[data-testid="stMarkdownContainer"]{font-size:18px;line-height:1.55}
+h1{font-size:2.4rem !important;color:#0b1e3f !important;line-height:1.2}
+h2{font-size:1.9rem !important;color:#0b1e3f !important;margin-top:1.2em}
+h3{font-size:1.35rem !important;color:#0b1e3f !important}
+[data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li,
+[data-testid="stMarkdownContainer"] span{color:#111827 !important;font-size:1.05rem}
+[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p{
+ color:#263238 !important;font-size:1rem !important;font-weight:500}
+[data-testid="stMetric"]{background:#ffffff;border:1px solid #c9d4e3;border-radius:14px;
+ padding:14px 16px;box-shadow:0 6px 18px rgba(20,30,60,.12)}
+[data-testid="stMetricLabel"],[data-testid="stMetricLabel"] p{
+ color:#263238 !important;font-size:1rem !important;font-weight:700}
+[data-testid="stMetricValue"],[data-testid="stMetricValue"] div{
+ color:#0b1e3f !important;font-size:1.9rem !important;font-weight:800}
+[data-testid="stMetricDelta"],[data-testid="stMetricDelta"] div{
+ color:#1746a6 !important;font-size:1rem !important;font-weight:600}
+[data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] p,
+[data-testid="stRadio"] label,[data-testid="stRadio"] label p,
+[data-testid="stSlider"] label,[data-testid="stSelectbox"] label{
+ color:#111827 !important;font-size:1.1rem !important;font-weight:700}
+[data-testid="stSelectbox"] div[data-baseweb="select"]>div{
+ background:#ffffff !important;color:#111827 !important;border-color:#8fa3bd !important}
+[data-testid="stSlider"] [data-testid="stTickBar"]{color:#263238 !important}
+.hero{background:#ffffff;border:1px solid #c9d4e3;border-radius:18px;padding:24px 28px;
+ box-shadow:0 18px 40px rgba(20,30,60,.18);margin-bottom:16px}
+.hero p{font-size:1.15rem}
+.card{background:#ffffff;border:1px solid #c9d4e3;border-radius:14px;padding:18px 20px;
  box-shadow:0 8px 22px rgba(20,30,60,.10);height:100%}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.trained{background:#d9f2e3;color:#0c6b3a}.proto{background:#fff1cf;color:#8a5a00}
-.null{background:#e8ebef;color:#445}.done{background:#dce8ff;color:#1746a6}
+.card p{font-size:1.05rem}
+.badge{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:800}
+.trained{background:#c9f0d8;color:#064e2b !important}.proto{background:#ffe9a8;color:#6b4400 !important}
+.null{background:#dde3ea;color:#263238 !important}.done{background:#c7dbff;color:#0f357f !important}
 </style>""", unsafe_allow_html=True)
 
 
@@ -46,10 +76,12 @@ def load():
             continue
         atoms.append(dict(res=int(line[22:26]) - 19, atom=line[12:16].strip(), el=el,
                           x=float(line[30:38]), y=float(line[38:46]), z=float(line[46:54])))
-    return residues, probs, results, atoms, stability
+    with np.load(os.path.join(ASSETS, "lysozyme_surface.npz")) as z:
+        mesh = {k: z[k] for k in z.files}
+    return residues, probs, results, atoms, stability, mesh
 
 
-residues, probs, results, atoms, STABILITY = load()
+residues, probs, results, atoms, STABILITY, MESH = load()
 
 
 def predict_ddg(wt, mut, mpnn_logodds, burial):
@@ -97,38 +129,70 @@ def burial_color(neigh, idx):
     return CORE if neigh >= 18 else MID if neigh >= 12 else SURF
 
 
-def studio_layout(fig, height=620):
+def studio_layout(fig, height=720):
+    # Equal-length axis ranges centred on the protein: shape can never stretch.
+    verts = MESH["verts"]
+    centre = (verts.min(0) + verts.max(0)) / 2
+    half = float((verts.max(0) - verts.min(0)).max()) / 2 + 3
+    rng = [[float(centre[i] - half), float(centre[i] + half)] for i in range(3)]
+    axis = lambda r: dict(visible=False, range=r, showbackground=False)
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=10, b=0),
-                      paper_bgcolor="rgba(0,0,0,0)",
-                      scene=dict(xaxis=dict(visible=False), yaxis=dict(visible=False),
-                                 zaxis=dict(visible=False), aspectmode="data",
-                                 camera=dict(eye=dict(x=1.5, y=-1.5, z=0.8))),
-                      legend=dict(orientation="h", y=-0.02))
+                      paper_bgcolor="#ffffff", font=dict(color="#111827", size=15),
+                      scene=dict(xaxis=axis(rng[0]), yaxis=axis(rng[1]), zaxis=axis(rng[2]),
+                                 aspectmode="manual", aspectratio=dict(x=1, y=1, z=1),
+                                 bgcolor="#e8ecf1",
+                                 camera=dict(eye=dict(x=1.35, y=-1.35, z=0.75))),
+                      legend=dict(orientation="h", y=-0.02, font=dict(size=15, color="#111827")))
     return fig
 
 
 def shape_figure(selected):
+    """Real molecular surface: SDF + marching-cubes mesh (assets/lysozyme_surface.npz,
+    generated by make_surface_mesh.py), lit Mesh3d with ground + projected shadow."""
+    verts, faces, colors, v_res = (MESH["verts"], MESH["faces"],
+                                   MESH["colors"], MESH["residue_idx"])
     fig = go.Figure()
-    groups = {}
-    for a in atoms:
-        r = residues[a["res"]]
-        c = burial_color(r["neighbors10"], a["res"])
-        groups.setdefault(c, []).append(a)
-    labels = {CORE: "core", MID: "middle", SURF: "surface", CAT: "catalytic Glu35/Asp52"}
-    for c, group in groups.items():
-        fig.add_trace(go.Scatter3d(
-            x=[a["x"] for a in group], y=[a["y"] for a in group], z=[a["z"] for a in group],
-            mode="markers", name=labels[c],
-            marker=dict(size=[VDW.get(a["el"], 1.6) * 7 for a in group], color=c,
-                        opacity=0.96, line=dict(width=0)),
-            text=[f'{residues[a["res"]]["aa3"]}{a["res"]+1} {a["atom"]}' for a in group],
-            hoverinfo="text"))
+    floor_z = float(verts[:, 2].min() - 2.5)
+    # Ground plane
+    gx = [float(verts[:, 0].min() - 6), float(verts[:, 0].max() + 6)]
+    gy = [float(verts[:, 1].min() - 6), float(verts[:, 1].max() + 6)]
+    fig.add_trace(go.Mesh3d(
+        x=[gx[0], gx[1], gx[1], gx[0]], y=[gy[0], gy[0], gy[1], gy[1]],
+        z=[floor_z] * 4, i=[0, 0], j=[1, 2], k=[2, 3],
+        color="#f4f6f8", opacity=1.0, flatshading=True, hoverinfo="skip",
+        lighting=dict(ambient=1.0, diffuse=0.0), showlegend=False, name="floor"))
+    # Soft projected shadow: flattened, offset, transparent copy of the surface
+    fig.add_trace(go.Mesh3d(
+        x=verts[:, 0] + 2.0, y=verts[:, 1] + 2.0, z=np.full(len(verts), floor_z + 0.05),
+        i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+        color="#1a2433", opacity=0.22, flatshading=True, hoverinfo="skip",
+        lighting=dict(ambient=1.0, diffuse=0.0), showlegend=False, name="shadow"))
+    # Lit molecular surface, vertex colours by burial
+    fig.add_trace(go.Mesh3d(
+        x=verts[:, 0], y=verts[:, 1], z=verts[:, 2],
+        i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+        vertexcolor=[f"rgb({r},{g},{b})" for r, g, b in colors],
+        flatshading=False, opacity=1.0, name="molecular surface",
+        lighting=dict(ambient=0.45, diffuse=0.95, specular=0.65,
+                      roughness=0.35, fresnel=0.25),
+        lightposition=dict(x=120, y=-80, z=160),
+        text=[f'{residues[r]["aa3"]}{r+1}' for r in v_res],
+        hoverinfo="text"))
+    # Legend proxies for burial colours
+    for c, label in [(CORE, "core"), (MID, "middle"), (SURF, "surface"),
+                     (CAT, "catalytic Glu35/Asp52")]:
+        fig.add_trace(go.Scatter3d(x=[None], y=[None], z=[None], mode="markers",
+                                   name=label, marker=dict(size=12, color=c),
+                                   hoverinfo="skip"))
+    # Selected residue: its atoms as bright highlighted spheres on the surface
     sel = [a for a in atoms if a["res"] == selected]
     fig.add_trace(go.Scatter3d(
         x=[a["x"] for a in sel], y=[a["y"] for a in sel], z=[a["z"] for a in sel],
-        mode="markers", name="selected residue",
-        marker=dict(size=16, color="rgba(0,0,0,0)", line=dict(color="#f2c200", width=3)),
-        hoverinfo="skip"))
+        mode="markers", name=f"selected {residues[selected]['aa3']}{selected+1}",
+        marker=dict(size=13, color="#ffd400", opacity=0.95,
+                    line=dict(color="#111827", width=2)),
+        text=[f'{residues[selected]["aa3"]}{selected+1} {a["atom"]}' for a in sel],
+        hoverinfo="text"))
     return studio_layout(fig)
 
 
@@ -141,9 +205,9 @@ def network_figure(mode, selected):
                 ex += [ci[0], cas[j][0], None]; ey += [ci[1], cas[j][1], None]; ez += [ci[2], cas[j][2], None]
     fig = go.Figure()
     fig.add_trace(go.Scatter3d(x=ex, y=ey, z=ez, mode="lines", name="neighbours <10 Å",
-                               line=dict(color="rgba(90,110,160,0.35)", width=2), hoverinfo="skip"))
+                               line=dict(color="rgba(25,55,120,0.55)", width=3), hoverinfo="skip"))
     fig.add_trace(go.Scatter3d(x=[c[0] for c in cas], y=[c[1] for c in cas], z=[c[2] for c in cas],
-                               mode="lines", name="backbone", line=dict(color="#2456d6", width=7),
+                               mode="lines", name="backbone", line=dict(color="#123a8f", width=9),
                                hoverinfo="skip"))
     if mode == "Match / mismatch":
         colors = ["#1a9850" if p["pred"] == p["aa"] else "#d73027" for p in probs]
@@ -151,7 +215,7 @@ def network_figure(mode, selected):
         colors = [p["top"][0][1] for p in probs]
     else:
         colors = [burial_color(r["neighbors10"], i) for i, r in enumerate(residues)]
-    marker = dict(size=9, color=colors, line=dict(color="white", width=0.6))
+    marker = dict(size=11, color=colors, line=dict(color="#111827", width=1))
     if mode == "Model confidence":
         marker.update(colorscale="Blues", cmin=0, cmax=1, colorbar=dict(title="p(top AA)"))
     fig.add_trace(go.Scatter3d(
@@ -162,8 +226,7 @@ def network_figure(mode, selected):
               for i, p in enumerate(probs)], hoverinfo="text"))
     c = cas[selected]
     fig.add_trace(go.Scatter3d(x=[c[0]], y=[c[1]], z=[c[2]], mode="markers", name="selected",
-                               marker=dict(size=17, color="rgba(0,0,0,0)",
-                                           line=dict(color="#f2c200", width=4)), hoverinfo="skip"))
+                               marker=dict(size=19, color="#ffd400", line=dict(color="#111827", width=2)), hoverinfo="skip"))
     return studio_layout(fig)
 
 
@@ -193,12 +256,12 @@ with right:
 
 # ---------------- interactive 3D ----------------
 st.header("Interactive environment")
-view = st.radio("View", ["Space-filling shape (Blender look)", "Residue network"],
+view = st.radio("View", ["Molecular surface (real 3D shape)", "Residue network"],
                 horizontal=True)
 selected = st.slider("Selected residue (mature lysozyme numbering)", 1, 129, 35) - 1
-if view.startswith("Space"):
+if view.startswith("Molecular"):
     st.plotly_chart(shape_figure(selected), width="stretch")
-    st.caption("All 1,001 atoms at van der Waals size, coloured by burial. Drag to rotate, scroll to zoom. Yellow rings = selected residue.")
+    st.caption("True molecular surface mesh (marching cubes over all 1,001 atoms at van der Waals radius), ""lit with shadow on the floor, coloured by burial: core blue, middle teal, surface orange, catalytic red. ""Drag to rotate, scroll to zoom. Yellow atoms = selected residue. Hover the surface for residue names.")
 else:
     mode = st.radio("Colour nodes by", ["Core vs surface", "Match / mismatch", "Model confidence"],
                     horizontal=True)
