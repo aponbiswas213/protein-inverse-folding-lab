@@ -1,0 +1,745 @@
+[
+ {
+  "accession": "P00698",
+  "name": "Lysozyme C",
+  "organism": "Chicken",
+  "note": "Mature chain (signal peptide removed); catalytic Glu53/Asp70 in UniProt numbering",
+  "length": 129,
+  "sequence": "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL",
+  "trim": [
+   19,
+   147
+  ],
+  "recovery": 0.5814,
+  "mean_plddt": 98.2,
+  "catalytic": [
+   34,
+   51
+  ],
+  "file": "P00698.npz",
+  "size_kb": 465,
+  "mesh_verts": 31565,
+  "mesh_faces": 63610,
+  "designs": []
+ },
+ {
+  "accession": "P02144",
+  "name": "Myoglobin",
+  "organism": "Human",
+  "note": "Oxygen-storage globin",
+  "length": 154,
+  "sequence": "MGLSDGEWQLVLNVWGKVEADIPGHGQEVLIRLFKGHPETLEKFDKFKHLKSEDEMKASEDLKKHGATVLTALGGILKKKGHHEAEIKPLAQSHATKHKIPVKYLEFISECIIQVLQSKHPGDFGADAQGAMNKALELFRKDMASNYKELGFQG",
+  "trim": [
+   1,
+   154
+  ],
+  "recovery": 0.474,
+  "mean_plddt": 97.2,
+  "catalytic": [],
+  "file": "P02144.npz",
+  "size_kb": 566,
+  "mesh_verts": 38401,
+  "mesh_faces": 77330,
+  "designs": []
+ },
+ {
+  "accession": "P69905",
+  "name": "Haemoglobin alpha",
+  "organism": "Human",
+  "note": "Alpha chain of haemoglobin tetramer",
+  "length": 142,
+  "sequence": "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR",
+  "trim": [
+   1,
+   142
+  ],
+  "recovery": 0.507,
+  "mean_plddt": 98.1,
+  "catalytic": [],
+  "file": "P69905.npz",
+  "size_kb": 513,
+  "mesh_verts": 34683,
+  "mesh_faces": 69774,
+  "designs": []
+ },
+ {
+  "accession": "P68871",
+  "name": "Haemoglobin beta",
+  "organism": "Human",
+  "note": "Beta chain; sickle-cell Glu7Val in mature numbering",
+  "length": 147,
+  "sequence": "MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH",
+  "trim": [
+   1,
+   147
+  ],
+  "recovery": 0.5442,
+  "mean_plddt": 97.2,
+  "catalytic": [],
+  "file": "P68871.npz",
+  "size_kb": 529,
+  "mesh_verts": 35876,
+  "mesh_faces": 72196,
+  "designs": []
+ },
+ {
+  "accession": "P42212",
+  "name": "Green fluorescent protein (GFP)",
+  "organism": "Jellyfish",
+  "note": "Beta-barrel fluorophore protein",
+  "length": 238,
+  "sequence": "MSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTFSYGVQCFSRYPDHMKQHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHKLEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKDPNEKRDHMVLLEFVTAAGITHGMDELYK",
+  "trim": [
+   1,
+   238
+  ],
+  "recovery": 0.6429,
+  "mean_plddt": 96.6,
+  "catalytic": [],
+  "file": "P42212.npz",
+  "size_kb": 926,
+  "mesh_verts": 62957,
+  "mesh_faces": 127066,
+  "designs": []
+ },
+ {
+  "accession": "P00918",
+  "name": "Carbonic anhydrase 2",
+  "organism": "Human",
+  "note": "Zn enzyme, CO2 hydration",
+  "length": 260,
+  "sequence": "MSHHWGYGKHNGPEHWHKDFPIAKGERQSPVDIDTHTAKYDPSLKPLSVSYDQATSLRILNNGHAFNVEFDDSQDKAVLKGGPLDGTYRLIQFHFHWGSLDGQGSEHTVDKKKYAAELHLVHWNTKYGDFGKAVQQPDGLAVLGIFLKVGSAKPGLQKVVDVLDSIKTKGKSADFTNFDPRGLLPESLDYWTYPGSLTTPPLLECVTWIVLKEPISVSSEQVLKFRKLNFNGEGEPEELMVDNWRPAQPLKNRQIKASFK",
+  "trim": [
+   1,
+   260
+  ],
+  "recovery": 0.5846,
+  "mean_plddt": 97.4,
+  "catalytic": [],
+  "file": "P00918.npz",
+  "size_kb": 986,
+  "mesh_verts": 66819,
+  "mesh_faces": 134754,
+  "designs": []
+ },
+ {
+  "accession": "P00374",
+  "name": "Dihydrofolate reductase (DHFR)",
+  "organism": "Human",
+  "note": "Folate pathway enzyme",
+  "length": 187,
+  "sequence": "MVGSLNCIVAVSQNMGIGKNGDLPWPPLRNEFRYFQRMTTTSSVEGKQNLVIMGKKTWFSIPEKNRPLKGRINLVLSRELKEPPQGAHFLSRSLDDALKLTEQPELANKVDMVWIVGGSSVYKEAMNHPGHLKLFVTRIMQDFESDTFFPEIDLEKYKLLPEYPGVLSDVQEEKGIKYKFEVYEKND",
+  "trim": [
+   1,
+   187
+  ],
+  "recovery": 0.508,
+  "mean_plddt": 96.1,
+  "catalytic": [],
+  "file": "P00374.npz",
+  "size_kb": 746,
+  "mesh_verts": 50880,
+  "mesh_faces": 102572,
+  "designs": []
+ },
+ {
+  "accession": "P61823",
+  "name": "Ribonuclease A",
+  "organism": "Bovine",
+  "note": "Mature chain (signal peptide removed)",
+  "length": 124,
+  "sequence": "KETAAAKFERQHMDSSTSAASSSNYCNQMMKSRNLTKDRCKPVNTFVHESLADVQAVCSQKNVACKNGQTNCYQSYSTMSITDCRETGSSKYPNCAYKTTQANKHIIVACEGNPYVPVHFDASV",
+  "trim": [
+   27,
+   150
+  ],
+  "recovery": 0.4435,
+  "mean_plddt": 98.3,
+  "catalytic": [],
+  "file": "P61823.npz",
+  "size_kb": 452,
+  "mesh_verts": 30515,
+  "mesh_faces": 61446,
+  "designs": []
+ },
+ {
+  "accession": "P99999",
+  "name": "Cytochrome c",
+  "organism": "Human",
+  "note": "Electron carrier, haem protein",
+  "length": 105,
+  "sequence": "MGDVEKGKKIFIMKCSQCHTVEKGGKHKTGPNLHGLFGRKTGQAPGYSYTAANKNKGIIWGEDTLMEYLENPKKYIPGTKMIFVGIKKKEERADLIAYLKKATNE",
+  "trim": [
+   1,
+   105
+  ],
+  "recovery": 0.6381,
+  "mean_plddt": 97.9,
+  "catalytic": [],
+  "file": "P99999.npz",
+  "size_kb": 396,
+  "mesh_verts": 26957,
+  "mesh_faces": 54230,
+  "designs": []
+ },
+ {
+  "accession": "P10599",
+  "name": "Thioredoxin",
+  "organism": "Human",
+  "note": "Redox protein",
+  "length": 105,
+  "sequence": "MVKQIESKTAFQEALDAAGDKLVVVDFSATWCGPCKMIKPFFHSLSEKYSNVIFLEVDVDDCQDVASECEVKCMPTFQFFKKGQKVGEFSGANKEKLEATINELV",
+  "trim": [
+   1,
+   105
+  ],
+  "recovery": 0.6381,
+  "mean_plddt": 97.6,
+  "catalytic": [],
+  "file": "P10599.npz",
+  "size_kb": 398,
+  "mesh_verts": 27064,
+  "mesh_faces": 54564,
+  "designs": []
+ },
+ {
+  "accession": "P00441",
+  "name": "Cu/Zn superoxide dismutase (SOD1)",
+  "organism": "Human",
+  "note": "ALS-linked antioxidant enzyme",
+  "length": 154,
+  "sequence": "MATKAVCVLKGDGPVQGIINFEQKESNGPVKVWGSIKGLTEGLHGFHVHEFGDNTAGCTSAGPHFNPLSRKHGGPKDEERHVGDLGNVTADKDGVADVSIEDSVISLSGDHCIIGRTLVVHEKADDLGKGGNEESTKTGNAGSRLACGVIGIAQ",
+  "trim": [
+   1,
+   154
+  ],
+  "recovery": 0.5714,
+  "mean_plddt": 97.9,
+  "catalytic": [],
+  "file": "P00441.npz",
+  "size_kb": 540,
+  "mesh_verts": 36581,
+  "mesh_faces": 73730,
+  "designs": []
+ },
+ {
+  "accession": "P00760",
+  "name": "Trypsin",
+  "organism": "Bovine",
+  "note": "Mature protease chain (approx. activation cleavage)",
+  "length": 223,
+  "sequence": "IVGGYTCGANTVPYQVSLNSGYHFCGGSLINSQWVVSAAHCYKSGIQVRLGEDNINVVEGNEQFISASKSIVHPSYNSNTLNNDIMLIKLKSAASLNSRVASISLPTSCASAGTQCLISGWGNTKSSGTSYPDVLKCLKAPILSDSSCKSAYPGQITSNMFCAGYLEGGKDSCQGDSGGPVVCSGKLQGIVSWGSGCAQKNKPGVYTKVCNYVSWIKQTIASN",
+  "trim": [
+   24,
+   246
+  ],
+  "recovery": 0.5605,
+  "mean_plddt": 97.7,
+  "catalytic": [],
+  "file": "P00760.npz",
+  "size_kb": 784,
+  "mesh_verts": 53063,
+  "mesh_faces": 107086,
+  "designs": []
+ },
+ {
+  "accession": "P04637",
+  "name": "TP53 DNA-binding domain",
+  "organism": "Human",
+  "note": "Domain only \u2014 full TP53 is largely disordered outside domains",
+  "length": 199,
+  "sequence": "SSSVPSQKTYQGSYGFRLGFLHSGTAKSVTCTYSPALNKMFCQLAKTCPVQLWVDSTPPPGTRVRAMAIYKQSQHMTEVVRRCPHHERCSDSDGLAPPQHLIRVEGNLRVEYLDDRNTFRHSVVVPYEPPEVGSDCTTIHYNYMCNSSCMGGMNRRPILTIITLEDSSGNLLGRNSFEVRVCACPGRDRRTEEENLRKK",
+  "trim": [
+   94,
+   292
+  ],
+  "recovery": 0.4171,
+  "mean_plddt": 95.3,
+  "catalytic": [],
+  "file": "P04637.npz",
+  "size_kb": 771,
+  "mesh_verts": 52512,
+  "mesh_faces": 105844,
+  "designs": []
+ },
+ {
+  "accession": "P02768",
+  "name": "Serum albumin",
+  "organism": "Human",
+  "note": "Mature chain (signal/propeptide removed)",
+  "length": 585,
+  "sequence": "DAHKSEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTVATLRETYGEMADCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVARLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKERQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLVAASQAALGL",
+  "trim": [
+   25,
+   609
+  ],
+  "recovery": 0.4581,
+  "mean_plddt": 94.8,
+  "catalytic": [],
+  "file": "P02768.npz",
+  "size_kb": 701,
+  "mesh_verts": 43625,
+  "mesh_faces": 87994,
+  "designs": []
+ },
+ {
+  "accession": "P62979",
+  "name": "Ubiquitin (from RPS27A fusion)",
+  "organism": "Human",
+  "note": "Ubiquitin moiety of ubiquitin-40S ribosomal protein S27a",
+  "length": 76,
+  "sequence": "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG",
+  "trim": [
+   1,
+   76
+  ],
+  "recovery": 0.5,
+  "mean_plddt": 91.4,
+  "catalytic": [],
+  "file": "P62979.npz",
+  "size_kb": 306,
+  "mesh_verts": 20863,
+  "mesh_faces": 42010,
+  "designs": []
+ },
+ {
+  "accession": "P0DP23",
+  "name": "Calmodulin-1",
+  "organism": "Human",
+  "note": "Calcium sensor (initiator Met removed)",
+  "length": 148,
+  "sequence": "ADQLTEEQIAEFKEAFSLFDKDGDGTITTKELGTVMRSLGQNPTEAELQDMINEVDADGNGTIDFPEFLTMMARKMKDTDSEEEIREAFRVFDKDGNGYISAAELRHVMTNLGEKLTDEEVDEMIREADIDGDGQVNYEEFVQMMTAK",
+  "trim": [
+   2,
+   149
+  ],
+  "recovery": 0.4797,
+  "mean_plddt": 85.5,
+  "catalytic": [],
+  "file": "P0DP23.npz",
+  "size_kb": 547,
+  "mesh_verts": 37249,
+  "mesh_faces": 74870,
+  "designs": []
+ },
+ {
+  "accession": "P60709",
+  "name": "Actin, cytoplasmic 1",
+  "organism": "Human",
+  "note": "Cytoskeleton filament subunit",
+  "length": 375,
+  "sequence": "MDDDIAALVVDNGSGMCKAGFAGDDAPRAVFPSIVGRPRHQGVMVGMGQKDSYVGDEAQSKRGILTLKYPIEHGIVTNWDDMEKIWHHTFYNELRVAPEEHPVLLTEAPLNPKANREKMTQIMFETFNTPAMYVAIQAVLSLYASGRTTGIVMDSGDGVTHTVPIYEGYALPHAILRLDLAGRDLTDYLMKILTERGYSFTTTAEREIVRDIKEKLCYVALDFEQEMATAASSSSLEKSYELPDGQVITIGNERFRCPEALFQPSFLGMESCGIHETTFNSIMKCDVDIRKDLYANTVLSGGTTMYPGIADRMQKEITALAPSTMKIKIIAPPERKYSVWIGGSILASLSTFQQMWISKQEYDESGPSIVHRKCF",
+  "trim": [
+   1,
+   375
+  ],
+  "recovery": 0.496,
+  "mean_plddt": 95.2,
+  "catalytic": [],
+  "file": "P60709.npz",
+  "size_kb": 746,
+  "mesh_verts": 48609,
+  "mesh_faces": 98102,
+  "designs": []
+ },
+ {
+  "accession": "P68363",
+  "name": "Tubulin alpha-1B",
+  "organism": "Human",
+  "note": "Microtubule subunit",
+  "length": 451,
+  "sequence": "MRECISIHVGQAGVQIGNACWELYCLEHGIQPDGQMPSDKTIGGGDDSFNTFFSETGAGKHVPRAVFVDLEPTVIDEVRTGTYRQLFHPEQLITGKEDAANNYARGHYTIGKEIIDLVLDRIRKLADQCTGLQGFLVFHSFGGGTGSGFTSLLMERLSVDYGKKSKLEFSIYPAPQVSTAVVEPYNSILTTHTTLEHSDCAFMVDNEAIYDICRRNLDIERPTYTNLNRLISQIVSSITASLRFDGALNVDLTEFQTNLVPYPRIHFPLATYAPVISAEKAYHEQLSVAEITNACFEPANQMVKCDPRHGKYMACCLLYRGDVVPKDVNAAIATIKTKRSIQFVDWCPTGFKVGINYQPPTVVPGGDLAKVQRAVCMLSNTTAIAEAWARLDHKFDLMYAKRAFVHWYVGEGMEEGEFSEAREDMAALEKDYEEVGVDSVEGEGEEEGEEY",
+  "trim": [
+   1,
+   451
+  ],
+  "recovery": 0.408,
+  "mean_plddt": 91.6,
+  "catalytic": [],
+  "file": "P68363.npz",
+  "size_kb": 925,
+  "mesh_verts": 60665,
+  "mesh_faces": 122678,
+  "designs": []
+ },
+ {
+  "accession": "P07437",
+  "name": "Tubulin beta",
+  "organism": "Human",
+  "note": "Microtubule subunit",
+  "length": 444,
+  "sequence": "MREIVHIQAGQCGNQIGAKFWEVISDEHGIDPTGTYHGDSDLQLDRISVYYNEATGGKYVPRAILVDLEPGTMDSVRSGPFGQIFRPDNFVFGQSGAGNNWAKGHYTEGAELVDSVLDVVRKEAESCDCLQGFQLTHSLGGGTGSGMGTLLISKIREEYPDRIMNTFSVVPSPKVSDTVVEPYNATLSVHQLVENTDETYCIDNEALYDICFRTLKLTTPTYGDLNHLVSATMSGVTTCLRFPGQLNADLRKLAVNMVPFPRLHFFMPGFAPLTSRGSQQYRALTVPELTQQVFDAKNMMAACDPRHGRYLTVAAVFRGRMSMKEVDEQMLNVQNKNSSYFVEWIPNNVKTAVCDIPPRGLKMAVTFIGNSTAIQELFKRISEQFTAMFRRKAFLHWYTGEGMDEMEFTEAESNMNDLVSEYQQYQDATAEEEEDFGEEAEEEA",
+  "trim": [
+   1,
+   444
+  ],
+  "recovery": 0.4212,
+  "mean_plddt": 92.1,
+  "catalytic": [],
+  "file": "P07437.npz",
+  "size_kb": 882,
+  "mesh_verts": 58080,
+  "mesh_faces": 117324,
+  "designs": []
+ },
+ {
+  "accession": "P01112",
+  "name": "HRas GTPase",
+  "organism": "Human",
+  "note": "Small GTPase, cancer signalling",
+  "length": 189,
+  "sequence": "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPTIEDSYRKQVVIDGETCLLDILDTAGQEEYSAMRDQYMRTGEGFLCVFAINNTKSFEDIHQYREQIKRVKDSDDVPMVLVGNKCDLAARTVESRQAQDLARSYGIPYIETSAKTRQGVEDAFYTLVREIRQHKLRKLNPPDESGPGCMSCKCVLS",
+  "trim": [
+   1,
+   189
+  ],
+  "recovery": 0.4709,
+  "mean_plddt": 91.9,
+  "catalytic": [],
+  "file": "P01112.npz",
+  "size_kb": 719,
+  "mesh_verts": 49134,
+  "mesh_faces": 98972,
+  "designs": []
+ },
+ {
+  "accession": "P01116",
+  "name": "KRas GTPase",
+  "organism": "Human",
+  "note": "Small GTPase, cancer signalling",
+  "length": 189,
+  "sequence": "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPTIEDSYRKQVVIDGETCLLDILDTAGQEEYSAMRDQYMRTGEGFLCVFAINNTKSFEDIHHYREQIKRVKDSEDVPMVLVGNKCDLPSRTVDTKQAQDLARSYGIPFIETSAKTRQRVEDAFYTLVREIRQYRLKKISKEEKTPGCVKIKKCIIM",
+  "trim": [
+   1,
+   189
+  ],
+  "recovery": 0.4392,
+  "mean_plddt": 91.5,
+  "catalytic": [],
+  "file": "P01116.npz",
+  "size_kb": 740,
+  "mesh_verts": 50586,
+  "mesh_faces": 101920,
+  "designs": []
+ },
+ {
+  "accession": "P00533",
+  "name": "EGFR kinase domain",
+  "organism": "Human",
+  "note": "Kinase domain only of the receptor",
+  "length": 268,
+  "sequence": "FKKIKVLGSGAFGTVYKGLWIPEGEKVKIPVAIKELREATSPKANKEILDEAYVMASVDNPHVCRLLGICLTSTVQLITQLMPFGCLLDYVREHKDNIGSQYLLNWCVQIAKGMNYLEDRRLVHRDLAARNVLVKTPQHVKITDFGLAKLLGAEEKEYHAEGGKVPIKWMALESILHRIYTHQSDVWSYGVTVWELMTFGSKPYDGIPASEISSILEKGERLPQPPICTIDVYMIMVKCWMIDADSRPKFRELIIEFSKMARDPQRYL",
+  "trim": [
+   712,
+   979
+  ],
+  "recovery": 0.459,
+  "mean_plddt": 84.1,
+  "catalytic": [],
+  "file": "P00533.npz",
+  "size_kb": 1057,
+  "mesh_verts": 72000,
+  "mesh_faces": 145080,
+  "designs": []
+ },
+ {
+  "accession": "P15056",
+  "name": "BRAF kinase domain",
+  "organism": "Human",
+  "note": "Kinase domain only",
+  "length": 276,
+  "sequence": "DDWEIPDGQITVGQRIGSGSFGTVYKGKWHGDVAVKMLNVTAPTPQQLQAFKNEVGVLRKTRHVNILLFMGYSTKPQLAIVTQWCEGSSLYHHLHIIETKFEMIKLIDIARQTAQGMDYLHAKSIIHRDLKSNNIFLHEDLTVKIGDFGLATVKSRWSGSHQFEQLSGSILWMAPEVIRMQDKNPYSFQSDVYAFGIVLYELMTGQLPYSNINNRDQIIFMVGRGYLSPDLSKVRSNCPKAMKRLMAECLKKKRDERPLFPQILASIELLARSLPK",
+  "trim": [
+   448,
+   723
+  ],
+  "recovery": 0.4964,
+  "mean_plddt": 86.8,
+  "catalytic": [],
+  "file": "P15056.npz",
+  "size_kb": 1079,
+  "mesh_verts": 73432,
+  "mesh_faces": 147904,
+  "designs": []
+ },
+ {
+  "accession": "P0DTC2",
+  "name": "SARS-CoV-2 spike RBD",
+  "organism": "SARS-CoV-2",
+  "note": "Receptor-binding domain only",
+  "length": 201,
+  "sequence": "NITNLCPFGEVFNATRFASVYAWNRKRISNCVADYSVLYNSASFSTFKCYGVSPTKLNDLCFTNVYADSFVIRGDEVRQIAPGQTGKIADYNYKLPDDFTGCVIAWNSNNLDSKVGGNYNYLYRLFRKSNLKPFERDISTEIYQAGSTPCNGVEGFNCYFPLQSYGFQPTNGVGYQPYRVVVLSFELLHAPATVCGPKKST",
+  "trim": [
+   331,
+   531
+  ],
+  "recovery": 0.4378,
+  "mean_plddt": 77.4,
+  "catalytic": [],
+  "file": "P0DTC2.npz",
+  "size_kb": 773,
+  "mesh_verts": 53109,
+  "mesh_faces": 107002,
+  "designs": []
+ },
+ {
+  "accession": "P02788",
+  "name": "Lactoferrin",
+  "organism": "Human",
+  "note": "Mature chain (signal peptide removed); iron-binding",
+  "length": 691,
+  "sequence": "GRRRSVQWCAVSQPEATKCFQWQRNMRKVRGPPVSCIKRDSPIQCIQAIAENRADAVTLDGGFIYEAGLAPYKLRPVAAEVYGTERQPRTHYYAVAVVKKGGSFQLNELQGLKSCHTGLRRTAGWNVPIGTLRPFLNWTGPPEPIEAAVARFFSASCVPGADKGQFPNLCRLCAGTGENKCAFSSQEPYFSYSGAFKCLRDGAGDVAFIRESTVFEDLSDEAERDEYELLCPDNTRKPVDKFKDCHLARVPSHAVVARSVNGKEDAIWNLLRQAQEKFGKDKSPKFQLFGSPSGQKDLLFKDSAIGFSRVPPRIDSGLYLGSGYFTAIQNLRKSEEEVAARRARVVWCAVGEQELRKCNQWSGLSEGSVTCSSASTTEDCIALVLKGEADAMSLDGGYVYTAGKCGLVPVLAENYKSQQSSDPDPNCVDRPVEGYLAVAVVRRSDTSLTWNSVKGKKSCHTAVDRTAGWNIPMGLLFNQTGSCKFDEYFSQSCAPGSDPRSNLCALCIGDEQGENKCVPNSNERYYGYTGAFRCLAENAGDVAFVKDVTVLQNTDGNNNEAWAKDLKLADFALLCLDGKRKPVTEARSCHLAMAPNHAVVSRMDKVERLKQVLLHQQAKFGRNGSDCPDKFCLFQSETKNLLFNDNTECLARLHGKTTYEKYLGPQYVAGITNLKKCSTSPLLEACEFLRK",
+  "trim": [
+   20,
+   710
+  ],
+  "recovery": 0.5369,
+  "mean_plddt": 96.4,
+  "catalytic": [],
+  "file": "P02788.npz",
+  "size_kb": 805,
+  "mesh_verts": 50019,
+  "mesh_faces": 100914,
+  "designs": []
+ },
+ {
+  "accession": "P02787",
+  "name": "Transferrin",
+  "organism": "Human",
+  "note": "Mature chain (signal peptide removed); iron transport",
+  "length": 679,
+  "sequence": "VPDKTVRWCAVSEHEATKCQSFRDHMKSVIPSDGPSVACVKKASYLDCIRAIAANEADAVTLDAGLVYDAYLAPNNLKPVVAEFYGSKEDPQTFYYAVAVVKKDSGFQMNQLRGKKSCHTGLGRSAGWNIPIGLLYCDLPEPRKPLEKAVANFFSGSCAPCADGTDFPQLCQLCPGCGCSTLNQYFGYSGAFKCLKDGAGDVAFVKHSTIFENLANKADRDQYELLCLDNTRKPVDEYKDCHLAQVPSHTVVARSMGGKEDLIWELLNQAQEHFGKDKSKEFQLFSSPHGKDLLFKDSAHGFLKVPPRMDAKMYLGYEYVTAIRNLREGTCPEAPTDECKPVKWCALSHHERLKCDEWSVNSVGKIECVSAETTEDCIAKIMNGEADAMSLDGGFVYIAGKCGLVPVLAENYNKSDNCEDTPEAGYFAIAVVKKSASDLTWDNLKGKKSCHTAVGRTAGWNIPMGLLYNKINHCRFDEFFSEGCAPGSKKDSSLCKLCMGSGLNLCEPNNKEGYYGYTGAFRCLVEKGDVAFVKHQTVPQNTGGKNPDPWAKNLNEKDYELLCLDGTRKPVEEYANCHLARAPNHAVVTRKDKEACVHKILRQQQHLFGSNVTDCSGNFCLFRSETKDLLFRDDTVCLAKLHDRNTYEKYLGEEYVKAVGNLRKCSTSSLLEACTFRRP",
+  "trim": [
+   20,
+   698
+  ],
+  "recovery": 0.5567,
+  "mean_plddt": 94.6,
+  "catalytic": [],
+  "file": "P02787.npz",
+  "size_kb": 788,
+  "mesh_verts": 48735,
+  "mesh_faces": 98306,
+  "designs": []
+ },
+ {
+  "accession": "P02647",
+  "name": "Apolipoprotein A-I",
+  "organism": "Human",
+  "note": "Mature chain; HDL protein",
+  "length": 243,
+  "sequence": "DEPPQSPWDRVKDLATVYVDVLKDSGRDYVSQFEGSALGKQLNLKLLDNWDSVTSTFSKLREQLGPVTQEFWDNLEKETEGLRQEMSKDLEEVKAKVQPYLDDFQKKWQEEMELYRQKVEPLRAELQEGARQKLHELQEKLSPLGEEMRDRARAHVDALRTHLAPYSDELRQRLAARLEALKENGGARLAEYHAKATEHLSTLSEKAKPALEDLRQGLLPVLESFKVSFLSALEEYTKKLNTQ",
+  "trim": [
+   25,
+   267
+  ],
+  "recovery": 0.2099,
+  "mean_plddt": 75.8,
+  "catalytic": [],
+  "file": "P02647.npz",
+  "size_kb": 921,
+  "mesh_verts": 64286,
+  "mesh_faces": 128660,
+  "designs": []
+ },
+ {
+  "accession": "P01009",
+  "name": "Alpha-1 antitrypsin",
+  "organism": "Human",
+  "note": "Mature chain; serpin",
+  "length": 394,
+  "sequence": "EDPQGDAAQKTDTSHHDQDHPTFNKITPNLAEFAFSLYRQLAHQSNSTNIFFSPVSIATAFAMLSLGTKADTHDEILEGLNFNLTEIPEAQIHEGFQELLRTLNQPDSQLQLTTGNGLFLSEGLKLVDKFLEDVKKLYHSEAFTVNFGDTEEAKKQINDYVEKGTQGKIVDLVKELDRDTVFALVNYIFFKGKWERPFEVKDTEEEDFHVDQVTTVKVPMMKRLGMFNIQHCKKLSSWVLLMKYLGNATAIFFLPDEGKLQHLENELTHDIITKFLENEDRRSASLHLPKLSITGTYDLKSVLGQLGITKVFSNGADLSGVTEEAPLKLSKAVHKAVLTIDEKGTEAAGAMFLEAIPMSIPPEVKFNKPFVFLMIEQNTKSPLFMGKVVNPTQK",
+  "trim": [
+   25,
+   418
+  ],
+  "recovery": 0.4239,
+  "mean_plddt": 91.4,
+  "catalytic": [],
+  "file": "P01009.npz",
+  "size_kb": 818,
+  "mesh_verts": 53864,
+  "mesh_faces": 108672,
+  "designs": []
+ },
+ {
+  "accession": "P02741",
+  "name": "C-reactive protein",
+  "organism": "Human",
+  "note": "Mature chain; inflammation marker",
+  "length": 206,
+  "sequence": "QTDMSRKAFVFPKESDTSYVSLKAPLTKPLKAFTVCLHFYTELSSTRGYSIFSYATKRQDNEILIFWSKDIGYSFTVGGSEILFEVPEVTVAPVHICTSWESASGIVEFWVDGKPRVRKSLKKGYTVGAEASIILGQEQDSFGGNFEGSQSLVGDIGNVNMWDFVLSPDEINTIYLGGPFSPNVLNWRALKYEVQGEVFTKPQLWP",
+  "trim": [
+   19,
+   224
+  ],
+  "recovery": 0.4951,
+  "mean_plddt": 98.1,
+  "catalytic": [],
+  "file": "P02741.npz",
+  "size_kb": 791,
+  "mesh_verts": 53849,
+  "mesh_faces": 108634,
+  "designs": []
+ },
+ {
+  "accession": "P01375",
+  "name": "TNF-alpha (soluble)",
+  "organism": "Human",
+  "note": "Soluble mature cytokine",
+  "length": 157,
+  "sequence": "VRSSSRTPSDKPVAHVVANPQAEGQLQWLNRRANALLANGVELRDNQLVVPSEGLYLIYSQVLFKGQGCPSTHVLLTHTISRIAVSYQTKVNLLSAIKSPCQRETPEGAEAKPWYEPIYLGGVFQLEKGDRLSAEINRPDYLDFAESGQVYFGIIAL",
+  "trim": [
+   77,
+   233
+  ],
+  "recovery": 0.4395,
+  "mean_plddt": 94.3,
+  "catalytic": [],
+  "file": "P01375.npz",
+  "size_kb": 614,
+  "mesh_verts": 41826,
+  "mesh_faces": 84244,
+  "designs": []
+ },
+ {
+  "accession": "P01579",
+  "name": "Interferon gamma",
+  "organism": "Human",
+  "note": "Mature cytokine (signal peptide removed)",
+  "length": 143,
+  "sequence": "QDPYVKEAENLKKYFNAGHSDVADNGTLFLGILKNWKEESDRKIMQSQIVSFYFKLFKNFKDDQSIQKSVETIKEDMNVKFFNSNKKKRDDFEKLTNYSVTDLNVQRKAIHELIQVMAELSPAAKTGKRKRSQMLFRGRRASQ",
+  "trim": [
+   24,
+   166
+  ],
+  "recovery": 0.2378,
+  "mean_plddt": 88.9,
+  "catalytic": [],
+  "file": "P01579.npz",
+  "size_kb": 573,
+  "mesh_verts": 39439,
+  "mesh_faces": 79114,
+  "designs": []
+ },
+ {
+  "accession": "P60568",
+  "name": "Interleukin-2",
+  "organism": "Human",
+  "note": "Mature cytokine (signal peptide removed)",
+  "length": 133,
+  "sequence": "APTSSSTKKTQLQLEHLLLDLQMILNGINNYKNPKLTRMLTFKFYMPKKATELKHLQCLEEELKPLEEVLNLAQSKNFHLRPRDLISNINVIVLELKGSETTFMCEYADETATIVEFLNRWITFCQSIISTLT",
+  "trim": [
+   21,
+   153
+  ],
+  "recovery": 0.3534,
+  "mean_plddt": 88.7,
+  "catalytic": [],
+  "file": "P60568.npz",
+  "size_kb": 521,
+  "mesh_verts": 35537,
+  "mesh_faces": 71498,
+  "designs": []
+ },
+ {
+  "accession": "P10145",
+  "name": "Interleukin-8 / CXCL8",
+  "organism": "Human",
+  "note": "Mature chemokine (signal peptide removed)",
+  "length": 77,
+  "sequence": "AVLPRSAKELRCQCIKTYSKPFHPKFIKELRVIESGPHCANTEIIVKLSDGRELCLDPKENWVQRVVEKFLKRAENS",
+  "trim": [
+   23,
+   99
+  ],
+  "recovery": 0.4545,
+  "mean_plddt": 90.3,
+  "catalytic": [],
+  "file": "P10145.npz",
+  "size_kb": 315,
+  "mesh_verts": 21648,
+  "mesh_faces": 43496,
+  "designs": []
+ },
+ {
+  "accession": "P37840",
+  "name": "Alpha-synuclein",
+  "organism": "Human",
+  "note": "Largely disordered \u2014 AlphaFold shape is low-confidence, shown honestly",
+  "length": 140,
+  "sequence": "MDVFMKGLSKAKEGVVAAAEKTKQGVAEAAGKTKEGVLYVGSKTKEGVVHGVATVAEKTKEQVTNVGGAVVTGVTAVAQKTVEGAGSIAAATGFVKKDQLGKNEEGAPQEGILEDMPVDPDNEAYEMPSEEGYQDYEPEA",
+  "trim": [
+   1,
+   140
+  ],
+  "recovery": 0.2214,
+  "mean_plddt": 75.2,
+  "catalytic": [],
+  "file": "P37840.npz",
+  "size_kb": 476,
+  "mesh_verts": 33580,
+  "mesh_faces": 67168,
+  "designs": []
+ },
+ {
+  "accession": "P0A6F5",
+  "name": "GroEL chaperonin",
+  "organism": "E. coli",
+  "note": "Chaperonin subunit",
+  "length": 548,
+  "sequence": "MAAKDVKFGNDARVKMLRGVNVLADAVKVTLGPKGRNVVLDKSFGAPTITKDGVSVAREIELEDKFENMGAQMVKEVASKANDAAGDGTTTATVLAQAIITEGLKAVAAGMNPMDLKRGIDKAVTAAVEELKALSVPCSDSKAIAQVGTISANSDETVGKLIAEAMDKVGKEGVITVEDGTGLQDELDVVEGMQFDRGYLSPYFINKPETGAVELESPFILLADKKISNIREMLPVLEAVAKAGKPLLIIAEDVEGEALATLVVNTMRGIVKVAAVKAPGFGDRRKAMLQDIATLTGGTVISEEIGMELEKATLEDLGQAKRVVINKDTTTIIDGVGEEAAIQGRVAQIRQQIEEATSDYDREKLQERVAKLAGGVAVIKVGAATEVEMKEKKARVEDALHATRAAVEEGVVAGGGVALIRVASKLADLRGQNEDQNVGIKVALRAMEAPLRQIVLNCGEEPSVVANTVKGGDGNYGYNAATEEYGNMIDMGILDPTKVTRSALQYAASVAGLMITTECMVTDLPKNDAADLGAAGGMGGMGGMGGMM",
+  "trim": [
+   1,
+   548
+  ],
+  "recovery": 0.5365,
+  "mean_plddt": 90.8,
+  "catalytic": [],
+  "file": "P0A6F5.npz",
+  "size_kb": 1045,
+  "mesh_verts": 68570,
+  "mesh_faces": 138432,
+  "designs": []
+ },
+ {
+  "accession": "P0A6Y8",
+  "name": "DnaK chaperone (Hsp70)",
+  "organism": "E. coli",
+  "note": "Hsp70 chaperone",
+  "length": 638,
+  "sequence": "MGKIIGIDLGTTNSCVAIMDGTTPRVLENAEGDRTTPSIIAYTQDGETLVGQPAKRQAVTNPQNTLFAIKRLIGRRFQDEEVQRDVSIMPFKIIAADNGDAWVEVKGQKMAPPQISAEVLKKMKKTAEDYLGEPVTEAVITVPAYFNDAQRQATKDAGRIAGLEVKRIINEPTAAALAYGLDKGTGNRTIAVYDLGGGTFDISIIEIDEVDGEKTFEVLATNGDTHLGGEDFDSRLINYLVEEFKKDQGIDLRNDPLAMQRLKEAAEKAKIELSSAQQTDVNLPYITADATGPKHMNIKVTRAKLESLVEDLVNRSIEPLKVALQDAGLSVSDIDDVILVGGQTRMPMVQKKVAEFFGKEPRKDVNPDEAVAIGAAVQGGVLTGDVKDVLLLDVTPLSLGIETMGGVMTTLIAKNTTIPTKHSQVFSTAEDNQSAVTIHVLQGERKRAADNKSLGQFNLDGINPAPRGMPQIEVTFDIDADGILHVSAKDKNSGKEQKITIKASSGLNEDEIQKMVRDAEANAEADRKFEELVQTRNQGDHLLHSTRKQVEEAGDKLPADDKTAIESALTALETALKGEDKAAIEAKMQELAQVSQKLMEIAQQQHAQQQTAGADASANNAKDDDVVDAEFEEVKDKK",
+  "trim": [
+   1,
+   638
+  ],
+  "recovery": 0.4765,
+  "mean_plddt": 92.2,
+  "catalytic": [],
+  "file": "P0A6Y8.npz",
+  "size_kb": 755,
+  "mesh_verts": 47521,
+  "mesh_faces": 96006,
+  "designs": []
+ },
+ {
+  "accession": "P00925",
+  "name": "Enolase",
+  "organism": "Yeast",
+  "note": "Glycolysis enzyme",
+  "length": 437,
+  "sequence": "MAVSKVYARSVYDSRGNPTVEVELTTEKGVFRSIVPSGASTGVHEALEMRDEDKSKWMGKGVMNAVNNVNNVIAAAFVKANLDVKDQKAVDDFLLSLDGTANKSKLGANAILGVSMAAARAAAAEKNVPLYQHLADLSKSKTSPYVLPVPFLNVLNGGSHAGGALALQEFMIAPTGAKTFAEAMRIGSEVYHNLKSLTKKRYGASAGNVGDEGGVAPNIQTAEEALDLIVDAIKAAGHDGKVKIGLDCASSEFFKDGKYDLDFKNPESDKSKWLTGVELADMYHSLMKRYPIVSIEDPFAEDDWEAWSHFFKTAGIQIVADDLTVTNPARIATAIEKKAADALLLKVNQIGTLSESIKAAQDSFAANWGVMVSHRSGETEDTFIADLVVGLRTGQIKTGAPARSERLAKLNQLLRIEEELGDKAVYAGENFHHGDKL",
+  "trim": [
+   1,
+   437
+  ],
+  "recovery": 0.5309,
+  "mean_plddt": 97.4,
+  "catalytic": [],
+  "file": "P00925.npz",
+  "size_kb": 822,
+  "mesh_verts": 53699,
+  "mesh_faces": 108470,
+  "designs": []
+ }
+]
