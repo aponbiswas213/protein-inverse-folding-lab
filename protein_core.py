@@ -1,8 +1,32 @@
 """Core protein platform logic: PDB parsing, burial, surface mesh,
 Apon GNN (NumPy inference, exported weights), AlphaFold/UniProt fetch,
-design sampling. No torch required at runtime."""
+design sampling. No torch required at runtime.
+
+Input parsing/validation/retrieval and the L3 ΔΔG source guard live in
+protein_input.py + records.py (Phase 1+2 reliability core); this module
+re-exports that API and keeps the legacy dict-shaped functions app.py
+already calls, with additive keys only.
+"""
 import json, math, os, urllib.parse, urllib.request
 import numpy as np
+
+import protein_input as _pi
+from protein_input import (  # noqa: F401  (re-exported public API)
+    InputValidationError, FileTooLargeError, UnsupportedFormatError,
+    CorruptInputError, RetrievalError, MAX_UPLOAD_BYTES,
+    validate_upload, sniff_format, parse_pdb_record, parse_mmcif_record,
+    parse_structure_text, parse_structure_bytes, parse_fasta,
+    parse_raw_sequence, parse_sequence_input, validate_sequence,
+    load_input_bytes, structural_quality_report,
+    build_uniprot_search_query, search_uniprot_candidates,
+    fetch_uniprot_accession, fetch_rcsb_structure,
+    fetch_alphafold_structure, fetch_alphafold_protein,
+    predict_ddg_checked, additive_ddg_checked, log_odds_from_probs,
+)
+from records import (  # noqa: F401
+    EvidenceCategory, Provenance, ProteinRecord, StructureRecord,
+    PredictionRecord, QualityReport, TaggedLogOdds, LogOddsSource,
+)
 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 AA3 = {'ALA':'A','ARG':'R','ASN':'N','ASP':'D','CYS':'C','GLN':'Q','GLU':'E','GLY':'G',
@@ -12,58 +36,26 @@ VDW = {"C":1.70,"N":1.55,"O":1.52,"S":1.80,"SE":1.90,"P":1.80}
 COLORS = {"core":(36,86,214),"mid":(10,166,166),"surf":(245,130,11),"cat":(224,35,24)}
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-def parse_pdb_text(text, chain=None):
-    """Return dict with seq, nums, ca, backbone[N,CA,C,O], atoms, atom_res, plddt(B-factor), chains list."""
-    residues, order, atoms, chains = {}, [], [], []
-    for line in text.splitlines():
-        if line.startswith("MODEL") and order and chain is None:
-            pass
-        if not line.startswith("ATOM"):
-            continue
-        ch = line[21].strip() or "A"
-        if ch not in chains: chains.append(ch)
-        if chain is not None and ch != chain: continue
-        atom, rn = line[12:16].strip(), line[17:20].strip()
-        try: num = int(line[22:26])
-        except ValueError: continue
-        if rn not in AA3: continue
-        el = line[76:78].strip() if len(line) > 76 else ""
-        el = el or ''.join(c for c in atom if c.isalpha())[:1]
-        if el == "H": continue
-        try: xyz = [float(line[30:38]), float(line[38:46]), float(line[46:54])]
-        except ValueError: continue
-        key = (ch, num, line[26].strip())
-        if key not in residues:
-            residues[key] = {"num":num,"aa":AA3[rn],"aa3":rn,"atoms":{},"bf":0.0}
-            order.append(key)
-        residues[key]["atoms"][atom] = xyz
-        if atom == "CA":
-            try: residues[key]["bf"] = float(line[60:66])
-            except ValueError: pass
-        atoms.append((key, atom, el, xyz))
-    if chain is None and len(chains) > 1:
-        # default first chain with most residues
-        counts = {}
-        for k in order: counts[k[0]] = counts.get(k[0],0)+1
-        chain = max(counts, key=counts.get)
-        return parse_pdb_text(text, chain=chain) | {"chains":chains, "chain":chain}
-    res = [residues[k] for k in order if "CA" in residues[k]["atoms"]]
-    idx = {k:i for i,k in enumerate(order) if "CA" in residues[k]["atoms"]}
-    atoms = [(idx[k],a,e,x) for k,a,e,x in atoms if k in idx]
-    if not res: raise ValueError("No protein residues with CA atoms found in PDB.")
-    ca = np.array([r["atoms"]["CA"] for r in res], dtype=np.float64)
-    backbone = np.array([[r["atoms"].get(a, r["atoms"]["CA"]) for a in ("N","CA","C","O")]
-                         for r in res], dtype=np.float64)
-    L = len(res)
-    d = np.linalg.norm(ca[:,None]-ca[None], axis=2)
-    neigh = ((d<10)&(np.abs(np.arange(L)[:,None]-np.arange(L)[None])>1)).sum(1)
-    return dict(seq="".join(r["aa"] for r in res), aa3=[r["aa3"] for r in res],
-                nums=np.array([r["num"] for r in res]), ca=ca, backbone=backbone,
-                atoms=np.array([a[3] for a in atoms],dtype=np.float64),
-                atom_res=np.array([a[0] for a in atoms]),
-                atom_el=[a[2] for a in atoms], atom_name=[a[1] for a in atoms],
-                plddt=np.array([r["bf"] for r in res],dtype=np.float64),
-                neigh=neigh, chains=chains, chain=chain or (chains[0] if chains else "A"))
+def parse_pdb_text(text, chain=None, source_hint=None):
+    """Legacy dict API, now backed by protein_input.parse_pdb_record.
+
+    Same keys as before (seq, aa3, nums, ca, backbone, atoms, atom_res,
+    atom_el, atom_name, plddt, neigh, chains, chain) plus additive keys:
+    insertion_codes, confidence_source, ligands, warnings, quality,
+    provenance. Behaviour fixes vs the old parser: first model only,
+    altlocs by occupancy, HETATM ligands listed instead of dropped.
+    ``plddt`` holds the B-factor column; check ``confidence_source``
+    ("pLDDT" only for AlphaFold, "B-factor" experimental, else "unknown")
+    before labelling it in the UI. Pass source_hint="alphafold" or
+    "experimental" when the origin is known.
+    """
+    record = _pi.parse_pdb_record(text, source_hint=source_hint)
+    return record.to_legacy_dict(chain=chain)
+
+def parse_mmcif_text(text, chain=None, source_hint=None):
+    """mmCIF counterpart of parse_pdb_text (same legacy dict shape)."""
+    record = _pi.parse_mmcif_record(text, source_hint=source_hint)
+    return record.to_legacy_dict(chain=chain)
 
 def features25(ca):
     """Same 25 backbone-geometry features as training/train_model.py."""
@@ -202,32 +194,28 @@ def surface_mesh(parsed, catalytic_idx=()):
     return verts.astype(np.float32),faces.astype(np.int32),colors,v_res.astype(np.int32),method
 
 def fetch_alphafold(accession):
-    acc=accession.strip().upper()
-    url=f"https://alphafold.ebi.ac.uk/api/prediction/{urllib.parse.quote(acc)}"
-    with urllib.request.urlopen(url,timeout=30) as r: pred=json.load(r)
-    if not pred: raise ValueError(f"No AlphaFold model for {acc}")
-    p=pred[0]
-    with urllib.request.urlopen(p["pdbUrl"],timeout=60) as r: text=r.read().decode()
-    return text,p
+    """Legacy API: returns (pdb_text, prediction_metadata_dict).
 
-def search_uniprot(query,size=12):
-    q=urllib.parse.urlencode(dict(query=query,fields="accession,id,protein_name,organism_name,length,reviewed",
-                                  format="json",size=size))
-    req=urllib.request.Request(f"https://rest.uniprot.org/uniprotkb/search?{q}",
-                               headers={"User-Agent":"protein-inverse-folding-lab"})
-    with urllib.request.urlopen(req,timeout=30) as r: data=json.load(r)
-    out=[]
-    for e in data.get("results",[]):
-        name=""
-        try: name=e["proteinDescription"]["recommendedName"]["fullName"]["value"]
-        except Exception:
-            try: name=e["proteinDescription"]["submissionNames"][0]["fullName"]["value"]
-            except Exception: pass
-        out.append(dict(accession=e["primaryAccession"],id=e.get("uniProtkbId",""),
-                        name=name,organism=e.get("organism",{}).get("scientificName",""),
-                        length=e.get("sequence",{}).get("length",""),
-                        reviewed="reviewed" in e.get("entryType","")))
-    return out
+    Prefer fetch_alphafold_protein() for new code: it returns a
+    ProteinRecord with provenance and pLDDT-labelled structure.
+    """
+    acc = _pi.validate_uniprot_accession(accession)
+    url = f"https://alphafold.ebi.ac.uk/api/prediction/{urllib.parse.quote(acc)}"
+    with urllib.request.urlopen(url, timeout=30) as r: pred = json.load(r)
+    if not pred: raise ValueError(f"No AlphaFold model for {acc}")
+    p = pred[0]
+    with urllib.request.urlopen(p["pdbUrl"], timeout=60) as r:
+        text = r.read().decode()
+    return text, p
+
+def search_uniprot(query, size=12):
+    """Legacy API: list of dicts. Prefer search_uniprot_candidates()
+    (ProteinRecords, name/gene/organism fielded search, never auto-picks).
+    Dicts keep their old keys and gain "gene"."""
+    records = _pi.search_uniprot_candidates(query, size=size)
+    return [dict(accession=r.accession, id=r.entry_id, name=r.name,
+                 gene=r.gene, organism=r.organism, length=r.length or "",
+                 reviewed=bool(r.reviewed)) for r in records]
 
 def sample_designs(probs,wt,temp,n,seed=37,fixed=()):
     """Independent per-position sampling from p(AA|backbone) at temperature.
