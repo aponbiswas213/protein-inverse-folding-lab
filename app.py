@@ -5,6 +5,7 @@ core blue / middle teal / surface orange / catalytic red.
 Run: streamlit run app.py
 """
 import json, math, os
+import pandas  # fully initialise before plotly validators touch it (py3.14/pandas3)
 import streamlit as st
 import plotly.graph_objects as go
 
