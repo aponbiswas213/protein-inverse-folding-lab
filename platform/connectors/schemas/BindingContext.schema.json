@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "protein-platform/BindingContext/1.0.0",
+  "title": "BindingContext",
+  "type": "object",
+  "required": [
+    "protein_id",
+    "provenance",
+    "schema_version",
+    "message_type"
+  ],
+  "properties": {
+    "protein_id": {
+      "type": "string"
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source",
+        "status"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "trained",
+            "measured",
+            "prototype",
+            "null",
+            "assumed",
+            "pending"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset_size": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "licence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "message_type": {
+      "const": "BindingContext"
+    },
+    "ligand_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "ligand_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "condition": {
+      "type": "string"
+    },
+    "interface_positions": {
+      "type": "array"
+    },
+    "pocket_shape_score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "pocket_chemistry_score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "retrieval_auroc_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "cds"
+        ]
+      },
+      {
+        "required": [
+          "coding_dna_sequence"
+        ]
+      },
+      {
+        "required": [
+          "codon_sequence_input"
+        ]
+      },
+      {
+        "required": [
+          "gene_id_as_feature"
+        ]
+      },
+      {
+        "required": [
+          "mrna_sequence"
+        ]
+      },
+      {
+        "required": [
+          "native_codons"
+        ]
+      },
+      {
+        "required": [
+          "native_sequence_as_input"
+        ]
+      },
+      {
+        "required": [
+          "neighbor_amino_acid_identities"
+        ]
+      },
+      {
+        "required": [
+          "neighbour_amino_acid_identities"
+        ]
+      },
+      {
+        "required": [
+          "phosphorylation_sites"
+        ]
+      },
+      {
+        "required": [
+          "ptm_sites"
+        ]
+      }
+    ]
+  }
+}
