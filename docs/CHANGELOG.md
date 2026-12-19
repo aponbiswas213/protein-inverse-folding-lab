@@ -91,3 +91,12 @@ docs together, Phase 7). Round-4 entries to be added by their owners.
 - Charter + prior-work/leakage audit + data inventory (goal workspace).
 - Vendored ProteinMPNN + LigandMPNN (MIT); lysozyme Blender renders;
   early interactive HTML widgets (superseded by Streamlit app).
+
+## Round 4 integration (2026-12-19, not yet deployed by this change)
+- App layer cards/provenance updated to Round-4 scale numbers/caveats.
+- L3 stability MLP v2 wired into mutation explorer + additive design
+  ΔΔG (ProteinMPNN-source only, guard preserved; ridge fallback).
+- Optional L4 temperature / L5 localization sampling offsets in design
+  studio (default off, exploration-labelled, ProteinMPNN only).
+- New assets: stability_mlp_v2.json/.npz, l4/l5_offset_tables.json;
+  new module stability_mlp_v2_inference.py.

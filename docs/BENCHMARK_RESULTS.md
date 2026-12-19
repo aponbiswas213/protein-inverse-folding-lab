@@ -116,3 +116,21 @@ quoted in reports (artifacts contain point estimates; CIs live in report
 prose); deployed-app live behaviour (no execution in this audit);
 ProteinMPNN reference 52.9% on 12 proteins (`training/README.md`, different
 test set — labelled as such there).
+
+## Round 4 scale results (2026-12-19)
+
+Source reports: goal workspace `files/round4-*.md` +
+`round4-architecture-map.md`. Numbers below are from those reports;
+negative results retained.
+
+| Layer | Dataset | Headline | Caveat |
+|---|---|---|---|
+| L1 own GNN | 3,223 proteins, 657,942 residues, cluster split | 18.8% top-1 untouched test (MLP 15.8%, shuffled 4.7%) | Harder split than 19.8% protein-level; k-mer cluster approx., no MMseqs2 |
+| L1 ProteinMPNN | 609 val+test proteins | Kept (pLDDT≥70) top-1 43.5%, isotonic ECE 0.0050, 90% abstention @19% coverage | Pretraining leakage disclosed |
+| L2 binding | 200 complexes, 2,122 interface residues | 62.6/47.2/58.6% on/off/shuffled, +15.3pp [+13.2,+17.5]; retrieval AUROC 0.903 | Deflated from 0.975 @ n=48 |
+| L3 stability | 238,203 mutations | MLP v2 ρ 0.744 held-out, 0.629 FireProt; NumPy export verified | Tail compression; ranking only |
+| L3 function | 13 assays, 50,959 singles | Mean ρ 0.431 LOAO | 6% of ProteinGym |
+| L3 binding | 96 complexes, 3,550 muts | ρ 0.478 grouped CV | Harder composition than 0.506 subset |
+| L4 environment | 1,755 proteins, 373,184 residues, 15 taxa, MPNN logits | LOSO ΔNLL −0.00400; Pyrococcus −0.0269 | Mesophiles hurt at pooled λ; leave-thermophiles-out fails (+0.00180) |
+| L5 localization | 648 human proteins, 41,217 surface residues, pre-registered γ=0.5 | Δlog-loss −0.00268, shuffled +0.00019 | Annotation circularity not excluded |
+| L6 macro | 5,298 ClinVar variants, 78 genes, gene-held-out | Learned AUROC 0.844 [0.820,0.870] vs ΔΔG 0.815 | Aggregation adds nothing; NOT clinical |

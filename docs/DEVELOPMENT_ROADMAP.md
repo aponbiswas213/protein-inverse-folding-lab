@@ -90,3 +90,12 @@ gap) → Phase 2 mmCIF/multi-chain/ligand → Phase 4 family splits + multi-seed
 → Phase 6 runtime connectors → Phase 7 release hygiene. Do not scale layers
 further until B1 and parser bugs are fixed: bigger numbers on a leaky seam
 are worth less than correct numbers on the current scale.
+
+## Round 4 status update
+Scale-up done per layer (see BENCHMARK_RESULTS Round 4): L1 3,223
+proteins cluster-split, L2 200 complexes, L3 function/binding scaled +
+MLP v2 exported/wired, L4 decisive MPNN-logit test, L5 pre-registered
+confirmatory prior, L6 learned gene-held-out weights. Remaining:
+export/verify scaled GNN weights for in-app inference; MMseqs2 family
+split; autoregressive design + folding validation loop; L4 λ(Topt)
+fix for cold-end harm; deploy Round-4 app/docs to GitHub/Streamlit.

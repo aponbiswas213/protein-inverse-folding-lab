@@ -85,3 +85,26 @@ Independent per-position sampling from unconditional probs at temperature,
 fixed residues overwritten post-hoc, seedable. Scored by identity, mean
 logp (same probs — self-score), additive ΔΔG (epistasis ignored).
 Candidates require folding validation + experiments; app states this.
+
+## 10. L3 stability MLP v2 (Round 4, wired in app)
+3-seed MLP ensemble 98→64→32→1 GELU, rich features (ProteinMPNN
+distribution + chemistry + burial/neighbour context). Trained Tsuboyama
+238,203 mutations, cluster split; held-out ρ 0.744, FireProt ρ 0.629,
+RMSE 0.81 kcal/mol. NumPy export `assets/stability_mlp_v2.{json,npz}` +
+`stability_mlp_v2_inference.py`, verified identical to direct inference
+(lysozyme E35A +1.05 vs ridge +1.23 kcal/mol). ProteinMPNN log-odds only;
+Phase-1 source guard unchanged (own-GNN ΔΔG withheld). Tail compression:
+almost never predicts ΔΔG<−0.5.
+
+## 11. L4/L5 offset tables (Round 4, design exploration)
+`assets/l4_offset_tables.json` (burial-aware β, λ=0.75, LOSO ΔNLL
+−0.00400; mesophile harm + thermophile-extrapolation failure documented)
+and `assets/l5_offset_tables.json` (localization prior γ=0.5,
+Δlog-loss −0.00268 pre-registered). Applied in design studio only to
+ProteinMPNN sampling probs, default off, labelled exploration —
+composition shift, not stability/expression proof.
+
+## 12. Scaled own GNN (Round 4, not yet in-app weights)
+3,223 proteins / 657,942 residues, cluster split, 18.8% top-1 untouched
+test. In-app NumPy GNN remains the 705-protein model (19.8%
+protein-level); swapping weights requires re-export + verification.

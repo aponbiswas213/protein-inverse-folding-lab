@@ -135,3 +135,17 @@ caches/raw data intermixed with source in `layers/`.
 - Sampling biases: alphabetical/stride UniProt sampling in training/L1;
   reviewed-only, length-windowed (60–400 / 80–300 aa) — membrane, large,
   disordered and viral proteins underrepresented.
+
+## Round 4 additions
+- L1 family split is k-mer cluster approximation (no MMseqs2);
+  AlphaFold/ProteinMPNN pretraining leakage disclosed, not eliminated.
+- L4 single-λ cold-end harm; leave-all-thermophiles-out still fails —
+  offsets must not be sold as thermostability design proof.
+- L5 localization annotation circularity not excluded; effect is tiny
+  (−0.00268 log-loss) even though pre-registered/confirmatory.
+- L6 aggregation term earns nothing in learned model; AUROC 0.844 is
+  gene-held-out research performance, not clinical validity.
+- Designs from all rounds remain unvalidated candidates (no refold /
+  experimental validation); own-GNN designs are novel-like-noise under
+  ProteinMPNN cross-perplexity.
+- In-app GNN weights lag Round-4 scaled model; L3 MLP tail compression.
