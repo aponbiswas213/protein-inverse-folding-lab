@@ -15,7 +15,8 @@ streamlit run app.py            # http://localhost:8501
 
 The app is self-contained: everything it needs is in `assets/`
 (Blender renders, turntable video, lysozyme PDB, residue probabilities,
-layer figures; ~5 MB total).
+layer figures, and the trained L3 stability-head coefficients
+`assets/stability_head.json` used by the mutation explorer; ~5 MB total).
 
 ## Deploy publicly on Streamlit Community Cloud (free)
 
@@ -38,5 +39,7 @@ No secrets/API keys are needed — all data is bundled in `assets/`.
 AlphaFold DB (AF-P00698-F1 lysozyme), UniProt, RCSB PDB complexes,
 Tsuboyama et al. mega-scale stability (Nature 2023, CC BY 4.0), FireProtDB.
 ProteinMPNN + LigandMPNN (MIT) for inverse folding; Apon's own geometric
-model trained on 705 AlphaFold proteins. AlphaFold structures are
+models (geometric MLP 18.8% top-1, message-passing GNN 19.8% top-1
+held-out) trained on 705 AlphaFold proteins. Layer cards show Round 2/3
+results with trained/measured/prototype/null labels. AlphaFold structures are
 predictions; nothing here is a clinical predictor.

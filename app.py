@@ -36,6 +36,7 @@ def load():
     residues = json.load(open(os.path.join(ASSETS, "lysozyme_residues.json")))
     probs = json.load(open(os.path.join(ASSETS, "residue_probs.json")))
     results = json.load(open(os.path.join(ASSETS, "results.json")))
+    stability = json.load(open(os.path.join(ASSETS, "stability_head.json")))
     atoms = []
     for line in open(os.path.join(ASSETS, "lysozyme_mature.pdb")):
         if not line.startswith("ATOM"):
@@ -45,10 +46,48 @@ def load():
             continue
         atoms.append(dict(res=int(line[22:26]) - 19, atom=line[12:16].strip(), el=el,
                           x=float(line[30:38]), y=float(line[38:46]), z=float(line[46:54])))
-    return residues, probs, results, atoms
+    return residues, probs, results, atoms, stability
 
 
-residues, probs, results, atoms = load()
+residues, probs, results, atoms, STABILITY = load()
+
+
+def predict_ddg(wt, mut, mpnn_logodds, burial):
+    """Trained L3 ridge stability head (assets/stability_head.json).
+
+    ΔΔG of folding in kcal/mol; ΔΔG < 0 = stabilising, > 0 = destabilising.
+    Held-out Spearman ρ = 0.700 (59,375 mutations / 62 proteins);
+    external FireProt ρ = 0.601. Ranking knob, not a stabilising finder
+    (precision 0.36 / recall 0.06 at ΔΔG < −0.5)."""
+    if wt == mut:
+        return 0.0
+    chem = STABILITY["chemistry_tables"]
+    hydro, vol, charge = (chem["kyte_doolittle_hydrophobicity"],
+                          chem["zamyatnin_volume_A3"], chem["charge_pH7_approx"])
+    alpha = chem["alphabet_order"]
+    blosum = chem["blosum62_rows_in_alphabet_order"][alpha.index(wt)][alpha.index(mut)]
+    d_charge = charge[mut] - charge[wt]
+    d_hydro = hydro[mut] - hydro[wt]
+    d_vol = (vol[mut] - vol[wt]) / 100.0
+    feats = {
+        "mpnn_logodds": mpnn_logodds, "d_charge": d_charge,
+        "abs_d_charge": abs(d_charge), "d_hydro_KD": d_hydro,
+        "abs_d_hydro_KD": abs(d_hydro), "d_vol_100": d_vol,
+        "abs_d_vol_100": abs(d_vol), "blosum62": blosum,
+        "to_pro": float(mut == "P"), "from_pro": float(wt == "P"),
+        "to_gly": float(mut == "G"), "from_gly": float(wt == "G"),
+        "cys_change": float((wt == "C") != (mut == "C")),
+        "aromatic_change": float((wt in "FWY") != (mut in "FWY")),
+        "burial_ca10": float(burial),
+        "burial_x_d_hydro": burial * d_hydro,
+        "burial_x_abs_d_charge": burial * abs(d_charge),
+        "burial_x_mpnn_logodds": burial * mpnn_logodds,
+    }
+    # Standardised form from the JSON; algebraically identical to raw form
+    # (verified max diff 5.55e-16 in the export).
+    return STABILITY["intercept_train_mean_y"] + sum(
+        f["standardised_coefficient"] * (feats[f["name"]] - f["train_mean"]) / f["train_sd"]
+        for f in STABILITY["features"])
 stats = results["stats"]
 
 
@@ -139,8 +178,8 @@ layer is a prototype or a null result.</p></div>""", unsafe_allow_html=True)
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Lysozyme recovery", f'{stats["meanRecovery"]}%', "20 designs, shape only")
 c2.metric("Core vs surface", f'{stats["core"]}% / {stats["surface"]}%', "shape constrains the core")
-c3.metric("Binding layer gain", "+21.9 pp", "interface, ligand vs no ligand")
-c4.metric("Mutation head", "ρ = 0.700", "trained, 238k mutations held-out")
+c3.metric("Binding layer gain", "+17.0 pp", "48 complexes, ligand vs no ligand")
+c4.metric("Mutation head v2", "ρ = 0.744", "238k mutations; wired ridge ρ = 0.700")
 
 left, right = st.columns([3, 2])
 with left:
@@ -177,7 +216,11 @@ st.bar_chart({f'{aa} {NAMES[aa]}': prob for aa, prob in p["top"]})
 
 # ---------------- mutation explorer ----------------
 st.header("Mutation explorer")
-st.caption("ProteinMPNN log-odds are real model outputs. Environment sliders feed an exploratory burden index — labelled assumptions, not a trained or clinical prediction. The trained L3 stability head (below) is the measured replacement being wired in.")
+st.caption("ProteinMPNN log-odds are real model outputs, and predicted ΔΔG below comes from the "
+           "trained L3 stability head (ridge, 238,203 measured mutations; held-out Spearman ρ = 0.700, "
+           "external FireProt ρ = 0.601). ΔΔG < 0 = stabilising, ΔΔG > 0 = destabilising. It is a ranking "
+           "knob, not a stabilising-mutation finder (precision 0.36 / recall 0.06). The environment sliders "
+           "feed a separate exploratory burden index — assumed weights, not trained, not clinical.")
 m1, m2 = st.columns(2)
 mut = m1.selectbox("Replacement amino acid", list(AA), index=AA.index("A"),
                    format_func=lambda x: f"{x} — {NAMES[x]}")
@@ -199,53 +242,82 @@ frac = 1.0 if mode.startswith("DNA") else (ratio * similarity * (1 - proof / 100
 env = 1 + abs(temp - 37) / 60 + abs(ph - 7) / 5
 vuln = min(1.0, max(0.0, 0.5 - log_odds / 8 + (r["neighbors10"] - 12) / 60))
 burden = min(100.0, 100 * vuln * frac * (expr / 100) * env)
-x, y, z = st.columns(3)
+ddg = predict_ddg(p["aa"], mut, log_odds, r["neighbors10"])
+x, y, z, w = st.columns(4)
 x.metric("log-odds log[p(mut)/p(real)]", f"{log_odds:.2f}",
          "shape rejects" if log_odds < -2 else "shape prefers real" if log_odds < 0 else "shape accepts")
-y.metric("Copies carrying it", f"{frac*100:.2f}%")
-z.metric("Exploratory burden index", f"{burden:.1f} / 100")
+y.metric("Predicted ΔΔG (trained L3 head)", f"{ddg:+.2f} kcal/mol",
+         "stabilising" if ddg < -0.5 else "destabilising" if ddg > 0.5 else "near-neutral")
+z.metric("Copies carrying it", f"{frac*100:.2f}%")
+w.metric("Exploratory burden index (assumed)", f"{burden:.1f} / 100")
 st.progress(min(1.0, burden / 100))
+st.caption(f"ΔΔG uses burial = {r['neighbors10']} Cα neighbours <10 Å and the ProteinMPNN log-odds above, "
+           "plus chemistry features, through the exported trained coefficients "
+           "(assets/stability_head.json). Single mutations only; no epistasis, indels, partner, pH or "
+           "temperature dependence. The burden index beside it remains an assumed-weight illustration — "
+           "do not merge the two numbers.")
 
 # ---------------- seven layers ----------------
 st.header("The seven layers — measured results")
 layers = [
-    ("L1 · Shape → amino acids", "done",
-     "57.4% lysozyme recovery. Calibration atlas: 60 proteins, 11,472 residues, ECE 0.024; "
-     "core 60.6% vs surface 23.9% recovery; answering only the most confident 30% of positions "
-     "gives 73.4%. Own geometric model trained on 705 proteins / 145,257 residues: 18.8% top-1 held-out.",
+    ("L1 · Shape → amino acids", "done", "MEASURED",
+     "Calibration at scale (Round 3): 320 proteins, 60,536 residues, 8 taxa — top-1 35.0%, ECE 0.0175; "
+     "core 58.3% vs surface 23.4% recovery. Per-stratum isotonic calibration cuts ECE to 0.0028 "
+     "(global temperature scaling does not beat uncalibrated). Abstention: 90% accuracy at 12.1% coverage. "
+     "Apon's own models on 705 proteins / 145,257 residues: geometric MLP 18.8% top-1 held-out, "
+     "neighbour-direction MLP 19.7%, message-passing GNN 19.8% top-1 / 55.5% top-5 — direction geometry "
+     "is part of the missing signal, still far below ProteinMPNN. Splits are protein-level, not family-level.",
      "reliability_by_burial.png"),
-    ("L2 · Binding sites & shape matching", "done",
-     "14 protein–ligand complexes, same model/backbone: interface recovery 59.0% with ligand vs "
-     "37.9% backbone-only; shuffled-ligand control 55.0% — most of the gain is pocket shape itself, "
-     "chemical identity adds ~4 points. Paired gain +21.9 pp, 95% CI [+11.4, +32.6].", None),
-    ("L3 · Mutation", "trained",
-     "Stability head trained on 238,203 measured mutations (Tsuboyama mega-scale), cluster-level split: "
-     "Spearman 0.700 held-out, 0.601 on external FireProt data never trained on, vs 0.594 for log-odds "
-     "alone. Opposite ΔΔG sign conventions between datasets were caught and unit-checked.",
+    ("L2 · Binding sites & shape matching", "done", "MEASURED",
+     "48 PDB protein–ligand complexes, 587 interface residues, same model/backbone: interface recovery "
+     "65.5% with ligand vs 49.0% backbone-only vs 62.0% shuffled-ligand control; paired gain +17.0 pp, "
+     "95% CI [+12.7, +21.4] — most of the gain is pocket shape/occupancy, element identity adds ~3–4 points. "
+     "Pocket retrieval (same-ligand AUROC): shape 0.959, chemistry 0.944, combined 0.975. Ligand context "
+     "raises accuracy but not calibration (ECE 0.047 vs 0.045).", None),
+    ("L3 · Mutation", "trained", "TRAINED",
+     "Stability head v2 (MLP-rich) on 238,203 measured mutations, same cluster split: Spearman 0.744 "
+     "held-out, 0.629 external FireProt. The ridge head wired into the mutation explorer above: ρ = 0.700 "
+     "held-out, 0.601 FireProt, vs 0.594 log-odds alone. Function head (ProteinGym DMS, leave-one-assay-out, "
+     "5 assays): mean per-assay ρ = 0.410. Binding head (SKEMPI, grouped CV): ρ = 0.506, but 0.236 without "
+     "interface geometry — partner context is not optional. Stabilising-tail specialist: PR-AUC 0.203, "
+     "precision@500 0.416 — a shortlist tool, not a finder. Opposite ΔΔG sign conventions between datasets "
+     "were caught and unit-checked.",
      "l3_mutation_head.png"),
-    ("L4 · Environment", "null",
-     "Temperature adapter: small gains among mesophiles, clean null extrapolating to Thermus at 70 °C — "
-     "honest validation switches it off. Direction generalises, magnitude does not. pH needs compartment "
-     "labels (external ≠ cytosolic pH); pressure deferred, no joinable dataset.", "l4_figure.png"),
-    ("L5 · mRNA / omics / mistranslation", "proto",
+    ("L4 · Environment", "null", "QUALIFIED NULL",
+     "15 taxa, Topt 8–100 °C, 402,409 residues: leave-one-species-out now validates, including Pyrococcus "
+     "at 100 °C held out (ΔNLL −0.0196) and Colwellia at 8 °C (−0.0043); pooled ΔNLL −0.0052 nats/residue, "
+     "shuffled-Topt controls near zero. But leave-all-thermophiles-out still fails — the adapter interpolates "
+     "and modestly extrapolates from thermophile anchors, it does not invent thermophily from mesophiles; "
+     "Thermus itself is slightly hurt (+0.0018). Composition-only testbed, not yet offsets on ProteinMPNN "
+     "logits. pH needs compartment labels; pressure deferred, no joinable dataset.", "l4_figure.png"),
+    ("L5 · mRNA / omics / mistranslation", "proto", "PROTOTYPE",
      "Leakage harness: coding sequence leaks 4.32 bits/position, so it is banned as input; expression, "
-     "localization and tRNA pools are legitimate context. Codon designer on real E. coli usage; "
-     "mistranslation simulator validated against canavanine literature values with exact negative controls.",
+     "localization and tRNA pools are legitimate context. Codon designer across E. coli / yeast / human: "
+     "cross-host adaptation 0.51–0.82, pause sites preserved 4/7 in E. coli, 1/7 in yeast/human. "
+     "Mistranslation burden with L3-derived damage weights: the old placeholder overstated stability damage "
+     "~5–22×; negative controls exactly 0. Omics join on 142 human proteins: joint context model made "
+     "held-out prediction worse; shrunk localization prior −0.0033 nats/residue (exploratory), expression "
+     "clean null (CI includes 0), shuffled control +0.0012.",
      "fig_L5_pause_and_burden.png"),
-    ("L6 · Macroscopic effect", "proto",
-     "Aggregation + loss-of-function scoring sanity-checked on known disease variants. Informative failure: "
-     "amyloid I56T exposed the missing physics — risk = propensity × exposure, prototype had only propensity.",
+    ("L6 · Macroscopic effect", "proto", "PROTOTYPE",
+     "ClinVar panel, 3,197 variants / 40 genes: intrinsic aggregation propensity alone AUROC 0.421 — below "
+     "coin-flip, pathogenic variants lower it on average. Coupling propensity × exposure: 0.669, and the "
+     "amyloid I56T failure flips from −0.076 to +0.137. LoF composite 0.755, but −log-odds alone is 0.751, "
+     "so the composite adds little. Pre-registered 325-variant panel: macro score 0.790, yet predicted ΔΔG "
+     "alone 0.795 pooled — this layer is currently mostly the stability head re-packaged. Assumed weights, "
+     "not trained, not clinical.",
      None),
-    ("L7 · Integrated instrument", "done",
-     "This app: Blender shape, residue network, mutation explorer, and every layer's measured result with "
-     "trained / prototype / null labels kept visible. Each layer had to beat the one below it in a "
-     "controlled test before being called real.", "lysozyme_shape_front.png"),
+    ("L7 · Integrated instrument", "done", "MEASURED",
+     "This app: Blender shape, residue network, mutation explorer now wired to the trained L3 ΔΔG head, "
+     "and every layer's Round 2/3 result with trained / measured / prototype / null labels kept visible. "
+     "Each sublayer had to beat the one below it in a controlled test — off vs on vs shuffled — before "
+     "being called real. Assumed-weight illustrations (burden index) are labelled as such and kept "
+     "separate from trained outputs.", "lysozyme_shape_front.png"),
 ]
 for i in range(0, len(layers), 2):
     cols = st.columns(2)
-    for col, (title, badge, text, img) in zip(cols, layers[i:i + 2]):
+    for col, (title, badge, label, text, img) in zip(cols, layers[i:i + 2]):
         with col:
-            label = {"done": "MEASURED", "trained": "TRAINED", "proto": "PROTOTYPE", "null": "CLEAN NULL"}[badge]
             st.markdown(f'<div class="card"><h3>{title} <span class="badge {badge}">{label}</span></h3>'
                         f"<p>{text}</p></div>", unsafe_allow_html=True)
             if img and os.path.exists(os.path.join(ASSETS, img)):
