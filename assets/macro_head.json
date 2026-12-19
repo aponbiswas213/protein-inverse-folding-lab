@@ -1,0 +1,185 @@
+{
+ "model": "Round 4 L6 learned macro head (logistic ridge on standardised features)",
+ "default_model": "I_learned_no_aggregation",
+ "default_rationale": "Aggregation features (L61/L62) add nothing: G full AUROC 0.8439 vs I no-aggregation 0.8463 on held-out genes; I needs only inputs the app already computes.",
+ "not_clinical": true,
+ "label": "ClinVar pathogenic vs benign (single missense, germline, reviewed assertions)",
+ "panel": {
+  "n_variants": 5298,
+  "n_pathogenic": 3540,
+  "n_benign": 1758,
+  "n_genes": 78
+ },
+ "primary_split": {
+  "n_train": 2287,
+  "n_test": 3011,
+  "n_train_genes": 39,
+  "n_test_genes": 39,
+  "split": "gene-held-out half/half, seed 20261219"
+ },
+ "repeated_split_auroc": {
+  "I_learned_no_aggregation": {
+   "mean": 0.8146165442655882,
+   "sd": 0.014996232614849109,
+   "min": 0.7886751161808196,
+   "max": 0.8286099937667882
+  },
+  "G_learned_full": {
+   "mean": 0.8141402941905775,
+   "sd": 0.014867160463147558,
+   "min": 0.7887359526827208,
+   "max": 0.8299642599294167
+  }
+ },
+ "baselines_test_auroc": {
+  "ddg_mlp": 0.8152814638353718,
+  "neg_logodds": 0.7572988972523397,
+  "burial": 0.7416931609918992,
+  "chem": 0.6865932675730594,
+  "L63": 0.7738562150705157
+ },
+ "feature_definitions": {
+  "chem": "(|dKD|/9 + |dcharge|/2 + |dvolume|/167.7)/3, KD=Kyte-Doolittle, charge D/E=-1 K/R=+1 H=+0.1, Zamyatnin volumes",
+  "burial": "min(CA neighbours <10A excluding |i-j|<=1, /25, 1.0)  [app P['neigh'][i]/25 capped]",
+  "neg_logodds": "-(ProteinMPNN v_48_020 unconditional log p(mut)-log p(wt)); own-GNN log-odds are out-of-distribution",
+  "special": "1 if wt or mut in {C,G,P} else 0",
+  "ddg_mlp": "L3 stability MLP v2 predicted ddG kcal/mol (98 rich features, ProteinMPNN log-odds); ridge ddG is NOT the training feature",
+  "L61": "local aggregation-propensity change (max 5-mer window, mut-wt); G model only",
+  "L62": "exposure-weighted aggregation change; G model only"
+ },
+ "domain": "Human single missense variants, gene length 50-1000, AlphaFold pLDDT>=50 at variant position, capped 80 pathogenic + 80 benign per gene. Research sanity check only; NOT clinical, no diagnostic claim.",
+ "mu_sd_provenance": "feature_mean/sd/min/max reconstructed exactly from results/l6_panel_scored.csv.gz restricted to primary_split train_genes (step3_l6.py logistic_fit used X.mean(0)/X.std(0) on train rows but did not save mu/sd); reconstruction reproduces reported test AUROCs to full float precision for both models.",
+ "source": "layers/round4/L3L6/results/step3_l6.json + l6_panel_scored.csv.gz (step3_l6.py)",
+ "models": {
+  "I_learned_no_aggregation": {
+   "features": [
+    "chem",
+    "burial",
+    "neg_logodds",
+    "special",
+    "ddg_mlp"
+   ],
+   "weights_std": [
+    0.5076159882035726,
+    0.39936522169703964,
+    -0.08401248797691971,
+    0.15477296548293756,
+    1.002883396778467
+   ],
+   "intercept": 0.9892043682131388,
+   "feature_mean": [
+    0.2596573522255588,
+    0.5638828159160472,
+    2.0438325880254182,
+    0.33624836029733274,
+    0.847539444811161
+   ],
+   "feature_sd": [
+    0.15166526872091637,
+    0.22458972027907864,
+    2.125215491901971,
+    0.47242502102944944,
+    0.9471427637529667
+   ],
+   "train_feature_min": [
+    0.025925925925925932,
+    0.04,
+    -4.754541218280792,
+    0.0,
+    -0.847283033247261
+   ],
+   "train_feature_max": [
+    0.5549261246935665,
+    1.0,
+    5.97789715975523,
+    1.0,
+    4.182736227431345
+   ],
+   "lambda_chosen": 1.0,
+   "gene_heldout_auroc_test": 0.8463238557621761,
+   "auroc_ci95_gene_cluster_bootstrap": [
+    0.8216789725757023,
+    0.8731110367202976
+   ],
+   "per_gene_auroc_median_test": 0.895625,
+   "delta_auroc_vs_ddg_mlp_alone": {
+    "point": 0.031042391926804247,
+    "ci95": [
+     0.018305947961854942,
+     0.04570680007554524
+    ]
+   }
+  },
+  "G_learned_full": {
+   "features": [
+    "L61",
+    "L62",
+    "chem",
+    "burial",
+    "neg_logodds",
+    "special",
+    "ddg_mlp"
+   ],
+   "weights_std": [
+    -0.3629458596141797,
+    0.3793251301243779,
+    0.3497819681973188,
+    0.27961110857127885,
+    0.011394821190529586,
+    0.13932274575201717,
+    0.8278316228333474
+   ],
+   "intercept": 1.010702162232418,
+   "feature_mean": [
+    0.0034211392056880314,
+    0.0685004535146952,
+    0.2596573522255588,
+    0.5638828159160472,
+    2.0438325880254182,
+    0.33624836029733274,
+    0.847539444811161
+   ],
+   "feature_sd": [
+    0.06893390707091124,
+    0.0635199677900896,
+    0.15166526872091637,
+    0.22458972027907864,
+    2.125215491901971,
+    0.47242502102944944,
+    0.9471427637529667
+   ],
+   "train_feature_min": [
+    -0.1855555555555557,
+    -0.0721253013272597,
+    0.025925925925925932,
+    0.04,
+    -4.754541218280792,
+    0.0,
+    -0.847283033247261
+   ],
+   "train_feature_max": [
+    0.18555555555555553,
+    0.33433719515998855,
+    0.5549261246935665,
+    1.0,
+    5.97789715975523,
+    1.0,
+    4.182736227431345
+   ],
+   "lambda_chosen": 10.0,
+   "gene_heldout_auroc_test": 0.8438817482530855,
+   "auroc_ci95_gene_cluster_bootstrap": [
+    0.8195294264719195,
+    0.8702475746322547
+   ],
+   "per_gene_auroc_median_test": 0.8926315789473684,
+   "delta_auroc_vs_ddg_mlp_alone": {
+    "point": 0.028600284417713673,
+    "ci95": [
+     0.01579193472902293,
+     0.04265796211750089
+    ]
+   }
+  }
+ }
+}
