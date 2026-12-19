@@ -100,3 +100,12 @@ docs together, Phase 7). Round-4 entries to be added by their owners.
   studio (default off, exploration-labelled, ProteinMPNN only).
 - New assets: stability_mlp_v2.json/.npz, l4/l5_offset_tables.json;
   new module stability_mlp_v2_inference.py.
+
+## Phases 4–7 (2026-12-19, not deployed by this change)
+- Scaled GNN NumPy inference wired for live/upload; L6 macro head wired;
+  masked-refinement design engine + diversity/omit controls + cached
+  design scoring + provenance FASTA; connector validation on ΔΔG path;
+  failure isolation + bounded caches; dead RESULTS load removed.
+- New modules: gnn_v2_inference, layer_heads, design_engine,
+  connector_runtime, failure_isolation; assets gnn_weights_v2.npz,
+  macro_head.json; experiments layers/phase6, layers/phase7.

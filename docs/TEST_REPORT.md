@@ -76,3 +76,10 @@ of the single checked core path.
 Still not covered: GNN NumPy-vs-PyTorch parity, surface-mesh manifold
 sanity, connector tests re-run, live-network smoke (opt-in skip above),
 layer pipeline assertions. No deployment was performed.
+
+## Update 2026-12-19 — Phases 4–7
+Command: `cd streamlit_app && ../.venv/bin/python -m unittest discover -s tests`
+**Result: 148 tests ran, OK (skipped=1 live smoke), ~46 s.** New suites:
+layer heads/GNN parity (16), design engine (13), connector runtime (32),
+failure isolation (25). AppTest default + Generate-designs click:
+0 exceptions; L6 macro metric renders (lysozyme E35A 0.909); ΔΔG +1.05.

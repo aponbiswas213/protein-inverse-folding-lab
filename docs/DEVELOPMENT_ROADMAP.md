@@ -99,3 +99,25 @@ confirmatory prior, L6 learned gene-held-out weights. Remaining:
 export/verify scaled GNN weights for in-app inference; MMseqs2 family
 split; autoregressive design + folding validation loop; L4 λ(Topt)
 fix for cold-end harm; deploy Round-4 app/docs to GitHub/Streamlit.
+
+## Phases 4–7 status update (2026-12-19)
+- Phase 4: scaled GNN exported to NumPy and wired for live/upload
+  (parity max prob diff 3.9e-07; held-out 18.81% reproduced exactly);
+  L6 learned macro head wired (AUROC 0.846, not clinical); L2 interface
+  helper with provenance; L3 function/binding heads documented
+  unavailable (no coefficients saved; refit recipe recorded).
+- Phase 5: masked-refinement design sampler wired (heuristic neighbour
+  term, benchmarked vs independent + shuffled control); folding
+  validation documented unavailable as free no-key API (ESMFold legacy
+  retired, AlphaFold Server/ColabFold manual); self-consistency proxy
+  labelled not-validation.
+- Phase 6: shared-vs-independent test done — honest null/negative
+  (shared −0.0028 AA top-1 at equal width; burial aux saturated);
+  connector runtime validation wired into ΔΔG path.
+- Phase 7: local profile done (AppTest rerun 0.97 s, bare app 204 MB;
+  additive ΔΔG panel recompute was biggest cost — design rows now
+  cached at generation); failure-isolation helpers wired (safe ΔΔG/
+  additive/macro/design, optional media, bounded caches, offset warning).
+Remaining: MMseqs2 split, autoregressive design, manual folding
+validation route, harder-aux shared-representation follow-up, L3
+function/binding refit+export, cloud profiling, deployment (parent).

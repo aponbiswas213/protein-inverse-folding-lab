@@ -149,3 +149,12 @@ caches/raw data intermixed with source in `layers/`.
   experimental validation); own-GNN designs are novel-like-noise under
   ProteinMPNN cross-perplexity.
 - In-app GNN weights lag Round-4 scaled model; L3 MLP tail compression.
+
+## Phases 4–7 additions
+- In-app GNN is now the scaled model; still 18.8% cluster-held-out, far
+  below ProteinMPNN; ΔΔG/macro remain withheld for own-GNN proteins.
+- L3 function/binding: measured ρ only, no coefficients — unavailable.
+- Masked refinement is heuristic, reduces diversity without diversity
+  weight; proxy is not folding validation; no free no-key folding API.
+- Shared representation did not help with saturated burial auxiliary.
+- Profile is local shared-VM only; cloud limits documented, not measured.
