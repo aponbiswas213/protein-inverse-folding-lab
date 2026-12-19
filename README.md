@@ -14,6 +14,10 @@ Shape in, amino acids out — for as many proteins as possible.
   Live/uploaded proteins use Apon's own GNN (NumPy inference, 19.8% top-1
   held-out, labelled in-app) because ProteinMPNN needs PyTorch, which
   Streamlit Community Cloud cannot reliably run. Library = ProteinMPNN.
+- **Dissect components view**: explode slider peels surface/middle/core
+  layers apart radially (residues, atoms, or layers) while backbone,
+  neighbour (<10 Å) and disulfide strings keep components connected;
+  optional transparent surface ghost of the original shape.
 - **Design studio**: sample new sequences for a backbone (temperature,
   fixed residues, seed), score identity/mean log-probability/approx.
   additive ΔΔG, multi-mutation variant builder, FASTA download. Designed

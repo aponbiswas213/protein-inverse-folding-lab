@@ -108,7 +108,8 @@ def load_library(accession):
     return dict(name=meta["name"], accession=accession, organism=meta["organism"],
                 note=meta["note"], seq=meta["sequence"], nums=d["nums"],
                 ca=d["ca"].astype(float), atoms=d["atoms"].astype(float),
-                atom_res=d["atom_res"], probs=d["probs"].astype(float),
+                atom_res=d["atom_res"], atom_el=None, atom_name=None,
+                probs=d["probs"].astype(float),
                 plddt=d["plddt"].astype(float), neigh=d["neigh"],
                 mesh=(d["verts"], d["faces"], d["colors"], d["residue_idx"]),
                 mesh_method="marching-cubes molecular surface (precomputed)",
@@ -157,7 +158,9 @@ def process_structure(text, chain, lo, hi, name, accession, source):
     recovery = float(np.mean([a == b for a, b in zip(pred, parsed["seq"])]))
     return dict(name=name, accession=accession, organism="", note="",
                 seq=parsed["seq"], nums=parsed["nums"], ca=parsed["ca"],
-                atoms=parsed["atoms"], atom_res=parsed["atom_res"], probs=probs,
+                atoms=parsed["atoms"], atom_res=parsed["atom_res"],
+                atom_el=parsed.get("atom_el"), atom_name=parsed.get("atom_name"),
+                probs=probs,
                 plddt=parsed["plddt"], neigh=parsed["neigh"],
                 mesh=(verts, faces, colors, v_res), mesh_method=method,
                 catalytic=[], recovery=recovery, designs=[],
@@ -256,6 +259,231 @@ def network_figure(P, mode, selected):
                                marker=dict(size=19, color="#ffd400",
                                            line=dict(color="#111827", width=2)), hoverinfo="skip"))
     return studio_layout(fig, cas)
+
+
+def _layer_factor(neigh):
+    """Explode weight by burial layer: core stays, surface peels furthest."""
+    return np.where(neigh >= 18, 0.12, np.where(neigh >= 12, 0.55, 1.0))
+
+
+def _disulfide_pairs(P):
+    """Cys-Cys pairs close in space. Uses SG atoms when names are available
+    (live/upload), else Cα distance (library assets store coordinates only).
+    Greedy nearest pairing, each Cys used once."""
+    seq, ca = P["seq"], P["ca"]
+    cys = [i for i, a in enumerate(seq) if a == "C"]
+    sg = {}
+    if P.get("atom_name"):
+        for k, (r, nm) in enumerate(zip(P["atom_res"], P["atom_name"])):
+            if nm == "SG":
+                sg[int(r)] = P["atoms"][k]
+    cand = []
+    for a_i, i in enumerate(cys):
+        for j in cys[a_i + 1:]:
+            if abs(i - j) < 3:
+                continue
+            if i in sg and j in sg:
+                d = float(np.linalg.norm(sg[i] - sg[j])); ok = d < 2.6
+            else:
+                d = float(np.linalg.norm(ca[i] - ca[j])); ok = d < 7.0
+            if ok:
+                cand.append((d, i, j))
+    pairs, used = [], set()
+    for d, i, j in sorted(cand):
+        if i not in used and j not in used:
+            pairs.append((i, j)); used |= {i, j}
+    return pairs
+
+
+def dissect_figure(P, selected, explode=0.6, granularity="Residues",
+                   colour_mode="Core vs surface", show_strings=True,
+                   show_neighbours=True, show_disulfide=True,
+                   show_ghost=True, show_labels=True):
+    """Dissect the protein into components connected by strings.
+
+    Components (residues / atoms / burial layers) separate radially from the
+    centroid as `explode` goes 0->1: surface shell moves out most, middle
+    less, core stays. Backbone string, neighbour strings (<10 Å in the folded
+    structure) and disulfide strings keep connecting the exploded parts.
+    """
+    ca = np.asarray(P["ca"], dtype=float)
+    seq, probs, neigh = P["seq"], P["probs"], np.asarray(P["neigh"])
+    L = len(seq)
+    centre = ca.mean(0)
+    rel = ca - centre
+    dist = np.linalg.norm(rel, axis=1)
+    direction = rel / np.maximum(dist, 1e-6)[:, None]
+    # displacement: layer-weighted, proportional to radius (min 7 Å so even
+    # near-centre surface residues visibly peel), scaled by explode slider
+    disp = direction * (explode * _layer_factor(neigh)
+                        * np.maximum(0.85 * dist, 7.0))[:, None]
+    eca = ca + disp                       # exploded Cα positions
+    pred = [AA[i] for i in probs.argmax(1)]
+    hover = [f"{AA3.get(seq[i],'')}{int(P['nums'][i])}: real {seq[i]}, "
+             f"predicted {pred[i]} ({probs[i].max()*100:.0f}%), "
+             f"{int(neigh[i])} neighbours, "
+             f"{'core' if neigh[i]>=18 else 'middle' if neigh[i]>=12 else 'surface'}"
+             for i in range(L)]
+
+    def residue_colors(idxs):
+        if colour_mode == "Match / mismatch":
+            return ["#1a9850" if pred[i] == seq[i] else "#d73027" for i in idxs]
+        if colour_mode == "Model confidence":
+            return [float(probs[i].max()) for i in idxs]
+        return [burial_color(neigh[i], i, P["catalytic"]) for i in idxs]
+
+    fig = go.Figure()
+    verts, faces, colors, v_res = P["mesh"]
+    bounds_pts = [eca, verts] if show_ghost else [eca]
+    allpts = np.vstack(bounds_pts)
+    floor_z = float(allpts[:, 2].min() - 2.5)
+    gx = [float(allpts[:, 0].min() - 6), float(allpts[:, 0].max() + 6)]
+    gy = [float(allpts[:, 1].min() - 6), float(allpts[:, 1].max() + 6)]
+    fig.add_trace(go.Mesh3d(x=[gx[0], gx[1], gx[1], gx[0]], y=[gy[0], gy[0], gy[1], gy[1]],
+                            z=[floor_z] * 4, i=[0, 0], j=[1, 2], k=[2, 3], color="#f4f6f8",
+                            flatshading=True, hoverinfo="skip",
+                            lighting=dict(ambient=1.0, diffuse=0.0), showlegend=False))
+    # ground shadow of the original (unexploded) surface
+    fig.add_trace(go.Mesh3d(x=verts[:, 0] + 2.0, y=verts[:, 1] + 2.0,
+                            z=np.full(len(verts), floor_z + 0.05),
+                            i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+                            color="#1a2433", opacity=0.20, flatshading=True, hoverinfo="skip",
+                            lighting=dict(ambient=1.0, diffuse=0.0), showlegend=False))
+    if show_ghost:
+        fig.add_trace(go.Mesh3d(x=verts[:, 0], y=verts[:, 1], z=verts[:, 2],
+                                i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+                                vertexcolor=[f"rgb({r},{g},{b})" for r, g, b in colors],
+                                opacity=0.13, flatshading=False, name="surface ghost (original shape)",
+                                lighting=dict(ambient=0.6, diffuse=0.6, specular=0.3),
+                                lightposition=dict(x=120, y=-80, z=160), hoverinfo="skip"))
+
+    # ---- strings (drawn under components) ----
+    dmat = np.linalg.norm(ca[:, None] - ca[None], axis=2)
+    if show_strings and show_neighbours:
+        ii, jj = np.where((dmat < 10) &
+                          (np.arange(L)[:, None] < np.arange(L)[None] - 1))
+        ex, ey, ez = [], [], []
+        for i, j in zip(ii, jj):
+            ex += [eca[i, 0], eca[j, 0], None]; ey += [eca[i, 1], eca[j, 1], None]
+            ez += [eca[i, 2], eca[j, 2], None]
+        fig.add_trace(go.Scatter3d(x=ex, y=ey, z=ez, mode="lines",
+                                   name="neighbour strings <10 Å",
+                                   line=dict(color="rgba(25,55,120,0.35)", width=2),
+                                   hoverinfo="skip"))
+        # selected residue's neighbour strings, emphasised
+        nbrs = [j for j in range(L) if j != selected and abs(j - selected) > 1
+                and dmat[selected, j] < 10]
+        ex, ey, ez = [], [], []
+        for j in nbrs:
+            ex += [eca[selected, 0], eca[j, 0], None]
+            ey += [eca[selected, 1], eca[j, 1], None]
+            ez += [eca[selected, 2], eca[j, 2], None]
+        if nbrs:
+            fig.add_trace(go.Scatter3d(x=ex, y=ey, z=ez, mode="lines",
+                                       name="selected residue strings",
+                                       line=dict(color="#e67e00", width=5), hoverinfo="skip"))
+    if show_strings:
+        fig.add_trace(go.Scatter3d(x=eca[:, 0], y=eca[:, 1], z=eca[:, 2], mode="lines",
+                                   name="backbone string",
+                                   line=dict(color="#123a8f", width=8), hoverinfo="skip"))
+        lo, hi = max(0, selected - 1), min(L - 1, selected + 1)
+        fig.add_trace(go.Scatter3d(x=eca[lo:hi + 1, 0], y=eca[lo:hi + 1, 1],
+                                   z=eca[lo:hi + 1, 2], mode="lines",
+                                   name="selected backbone segment",
+                                   line=dict(color="#ffd400", width=13), hoverinfo="skip"))
+    pairs = _disulfide_pairs(P) if show_disulfide else []
+    if pairs:
+        ex, ey, ez = [], [], []
+        for i, j in pairs:
+            ex += [eca[i, 0], eca[j, 0], None]; ey += [eca[i, 1], eca[j, 1], None]
+            ez += [eca[i, 2], eca[j, 2], None]
+        fig.add_trace(go.Scatter3d(x=ex, y=ey, z=ez, mode="lines",
+                                   name=f"disulfide bonds ({len(pairs)})",
+                                   line=dict(color="#c2189e", width=7, dash="dash"),
+                                   hoverinfo="skip"))
+
+    # ---- components ----
+    if granularity == "Atoms":
+        atoms = np.asarray(P["atoms"], dtype=float)
+        ares = np.asarray(P["atom_res"]).astype(int)
+        eatoms = atoms + disp[ares]
+        els = P.get("atom_el")
+        if els:
+            el_color = {"C": "#3a3f44", "N": "#2456d6", "O": "#e02318",
+                        "S": "#e6b800", "SE": "#e6b800", "P": "#f5820b"}
+            acolors = [el_color.get(e, "#888888") for e in els]
+            names = P.get("atom_name") or [""] * len(atoms)
+            atext = [f"{hover[r]} · atom {names[k]} ({els[k]})"
+                     for k, r in enumerate(ares)]
+            for el, lab in [("C", "carbon"), ("N", "nitrogen"), ("O", "oxygen"),
+                            ("S", "sulfur")]:
+                if el in els:
+                    fig.add_trace(go.Scatter3d(x=[None], y=[None], z=[None], mode="markers",
+                                               name=lab, hoverinfo="skip",
+                                               marker=dict(size=10, color=el_color[el])))
+        else:
+            acolors = [burial_color(neigh[r], r, P["catalytic"]) for r in ares]
+            atext = [hover[r] for r in ares]
+            for c, lab in [(CORE, "core atoms"), (MID, "middle atoms"),
+                           (SURF, "surface atoms")]:
+                fig.add_trace(go.Scatter3d(x=[None], y=[None], z=[None], mode="markers",
+                                           name=lab, hoverinfo="skip",
+                                           marker=dict(size=10, color=c)))
+        fig.add_trace(go.Scatter3d(x=eatoms[:, 0], y=eatoms[:, 1], z=eatoms[:, 2],
+                                   mode="markers", name="atoms",
+                                   marker=dict(size=5, color=acolors, opacity=0.95,
+                                               line=dict(color="#111827", width=0.4)),
+                                   text=atext, hoverinfo="text"))
+    elif granularity == "Layers":
+        for lab, mask, c in [("surface shell", neigh < 12, SURF),
+                             ("middle layer", (neigh >= 12) & (neigh < 18), MID),
+                             ("core", neigh >= 18, CORE)]:
+            idxs = np.where(mask)[0]
+            if len(idxs) == 0:
+                continue
+            fig.add_trace(go.Scatter3d(x=eca[idxs, 0], y=eca[idxs, 1], z=eca[idxs, 2],
+                                       mode="markers", name=f"{lab} ({len(idxs)} residues)",
+                                       marker=dict(size=13, color=c, opacity=0.95,
+                                                   line=dict(color="#111827", width=1)),
+                                       text=[hover[i] for i in idxs], hoverinfo="text"))
+        cat = [i for i in P["catalytic"] if 0 <= i < L]
+        if cat:
+            fig.add_trace(go.Scatter3d(x=eca[cat, 0], y=eca[cat, 1], z=eca[cat, 2],
+                                       mode="markers", name="catalytic",
+                                       marker=dict(size=16, color=CAT,
+                                                   line=dict(color="#111827", width=1.5)),
+                                       text=[hover[i] for i in cat], hoverinfo="text"))
+    else:  # Residues
+        marker = dict(size=11, color=residue_colors(range(L)),
+                      line=dict(color="#111827", width=1))
+        if colour_mode == "Model confidence":
+            marker.update(colorscale="Blues", cmin=0, cmax=1,
+                          colorbar=dict(title="p(top AA)"))
+        fig.add_trace(go.Scatter3d(x=eca[:, 0], y=eca[:, 1], z=eca[:, 2], mode="markers",
+                                   name="residues (Cα components)", marker=marker,
+                                   text=hover, hoverinfo="text"))
+        if colour_mode == "Core vs surface":
+            for c, lab in [(CORE, "core"), (MID, "middle"), (SURF, "surface")] + \
+                          ([(CAT, "catalytic")] if P["catalytic"] else []):
+                fig.add_trace(go.Scatter3d(x=[None], y=[None], z=[None], mode="markers",
+                                           name=lab, hoverinfo="skip",
+                                           marker=dict(size=12, color=c)))
+
+    # selected component highlight + labels
+    fig.add_trace(go.Scatter3d(x=[eca[selected, 0]], y=[eca[selected, 1]],
+                               z=[eca[selected, 2]], mode="markers",
+                               name=f"selected {AA3.get(seq[selected],'')}{int(P['nums'][selected])}",
+                               marker=dict(size=20, color="rgba(255,212,0,0.35)",
+                                           line=dict(color="#b58900", width=3)),
+                               hoverinfo="skip"))
+    if show_labels:
+        lab_idx = sorted(set([selected] + [i for i in P["catalytic"] if 0 <= i < L]))
+        fig.add_trace(go.Scatter3d(
+            x=eca[lab_idx, 0], y=eca[lab_idx, 1], z=eca[lab_idx, 2] + 2.2,
+            mode="text", name="labels", hoverinfo="skip",
+            text=[f"{AA3.get(seq[i],'')}{int(P['nums'][i])}" for i in lab_idx],
+            textfont=dict(size=16, color="#0b1e3f")))
+    return studio_layout(fig, allpts)
 
 
 def parse_fixed(text, nums):
@@ -379,7 +607,8 @@ if P["accession"] == "P00698":
 
 # ---------------- interactive 3D ----------------
 st.header("Interactive environment")
-view = st.radio("View", ["Molecular surface (real 3D shape)", "Residue network"], horizontal=True)
+view = st.radio("View", ["Molecular surface (real 3D shape)", "Residue network",
+                         "Dissect components (explode + strings)"], horizontal=True)
 default_sel = P["catalytic"][0] if P["catalytic"] else min(34, len(P["seq"])-1)
 selected = st.slider("Selected residue (position in loaded chain)", 1, len(P["seq"]),
                      default_sel+1) - 1
@@ -390,12 +619,42 @@ if view.startswith("Molecular"):
                (", catalytic red" if P["catalytic"] else "") +
                ". Drag to rotate, scroll to zoom. Yellow atoms = selected residue. "
                "Hover the surface for residue names.")
-else:
+elif view.startswith("Residue"):
     cmode = st.radio("Colour nodes by", ["Core vs surface", "Match / mismatch", "Model confidence"],
                      horizontal=True)
     st.plotly_chart(network_figure(P, cmode, selected), width="stretch")
     st.caption("The network the model sees: each residue is a node, edges connect spatial "
                "neighbours <10 Å.")
+else:
+    explode = st.slider("Explode / dissect (%) — 0 = folded, 100 = fully peeled apart",
+                        0, 100, 60)
+    d1, d2 = st.columns(2)
+    granularity = d1.radio("Components", ["Residues", "Atoms", "Layers"], horizontal=True)
+    dmode = d2.radio("Colour residues by",
+                     ["Core vs surface", "Match / mismatch", "Model confidence"],
+                     horizontal=True)
+    t1, t2, t3, t4, t5 = st.columns(5)
+    show_strings = t1.checkbox("Strings (backbone)", True)
+    show_neigh = t2.checkbox("Neighbour strings <10 Å", True)
+    show_ss = t3.checkbox("Disulfide bonds", True)
+    show_ghost = t4.checkbox("Surface ghost", True)
+    show_labels = t5.checkbox("Labels (selected/catalytic)", True)
+    st.plotly_chart(dissect_figure(P, selected, explode=explode / 100.0,
+                                   granularity=granularity, colour_mode=dmode,
+                                   show_strings=show_strings,
+                                   show_neighbours=show_neigh,
+                                   show_disulfide=show_ss, show_ghost=show_ghost,
+                                   show_labels=show_labels), width="stretch")
+    ss_pairs = _disulfide_pairs(P)
+    st.caption("Dissection: components separate radially from the centre — surface shell "
+               "peels out most, middle layer less, core stays — while the thick blue "
+               "backbone string, thin neighbour strings (<10 Å in the folded protein) and "
+               f"magenta dashed disulfide strings ({len(ss_pairs)} found) keep them connected. "
+               "Orange strings = selected residue's neighbours; transparent ghost = original "
+               "molecular surface. Drag to rotate, scroll to zoom, hover any component. "
+               + ("Atom colours are by element." if P.get("atom_el") else
+                  "Library assets store atom coordinates without element names, so atoms "
+                  "are coloured by burial layer."))
 
 wt = P["seq"][selected]; probs_i = P["probs"][selected]
 top_idx = np.argsort(probs_i)[::-1][:5]
