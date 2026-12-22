@@ -76,6 +76,27 @@ Shape in, amino acids out — for as many proteins as possible.
   coordinates/mesh/probabilities but not PDB text or atom names, so
   library downloads are FASTA plus an explanation.
 
+### PyMOL / PyMOLish Studio companion export (.pml)
+
+The **⬇ PyMOL / PyMOLish script (.pml)** button next to the structure/FASTA
+downloads generates a small PyMOL command script (`pymol_export.py`,
+original code) that opens the structure you are viewing with the lab's
+burial colouring — blue core (≥18 neighbours), teal middle, orange surface
+(<12) — as cartoon + transparent surface on white, with named
+`core_residues` / `mid_residues` / `surface_residues` selections, the
+currently selected residue highlighted as red sticks with a label, and
+ray-trace-ready settings for publication figures. Put the downloaded
+structure file next to the `.pml`, then run `pymol file.pml` or open it in
+[PyMOLish Studio](https://github.com/adrian-jasinski/pymolish-studio)
+(Adrian Jasinski's desktop fork of open-source PyMOL; browser demo at
+https://adrian-jasinski.github.io/pymolish-wasm/), which inspired this
+companion export. Honest scope: this is a figure/companion export only —
+no PyMOLish code was copied and the fork is **not** embedded in the lab
+(it is a desktop/WASM application, not something Streamlit can host);
+the lab's own viewer remains Plotly. For library proteins, whose PDB text
+is not stored, load the same accession via Direct ID and download its
+structure first, as the script header explains.
+
 ### 3Dmol.js embed — evaluated, not adopted (yet)
 
 Feasible: `st.components.v1.html` can load 3Dmol.js from a CDN, embed the

@@ -25,6 +25,7 @@ import design_engine as de
 import failure_isolation as fi
 from gnn_v2_inference import gnn_v2_probs
 from layer_heads import macro_score, function_score, binding_score
+from pymol_export import build_pml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "assets")
@@ -1819,7 +1820,7 @@ render_quality_provenance(P)
 # disabled with explanation for library assets (no atom names stored).
 fasta_text = f">{P['accession']} {P['name']}\n" + "\n".join(
     P["seq"][i:i + 60] for i in range(0, len(P["seq"]), 60)) + "\n"
-dl1, dl2 = st.columns(2)
+dl1, dl2, dl3 = st.columns(3)
 if P.get("structure_text"):
     dl1.download_button("⬇ Download structure (original file)",
                         P["structure_text"],
@@ -1843,6 +1844,27 @@ else:
                 "accession via Direct ID / Search and download its structure.")
 dl2.download_button("⬇ Download sequence (FASTA)", fasta_text,
                     file_name=f"{P['accession']}.fasta")
+# Companion figure export (not a viewer in the lab): a .pml script that
+# opens this structure with the lab's burial colouring in PyMOL or
+# PyMOLish Studio. Selected residue only if session state is for THIS
+# protein (sel_pid formula matches the sequence-viewer sync below).
+_sel_pos = st.session_state.get("sel_pos")
+_sel_index = (_sel_pos - 1 if isinstance(_sel_pos, int)
+              and st.session_state.get("sel_pid")
+              == f"{P['accession']}|{len(P['seq'])}|{P.get('source_kind', '')}"
+              and 1 <= _sel_pos <= len(P["seq"]) else None)
+dl3.download_button(
+    "⬇ PyMOL / PyMOLish script (.pml)",
+    build_pml(P["accession"], P["name"], P["seq"], P["nums"], P["neigh"],
+              structure_filename=P.get("structure_filename")
+              or f"{P['accession']}.pdb",
+              selected_index=_sel_index),
+    file_name=f"{P['accession']}_burial.pml", mime="text/plain")
+dl3.caption("Opens this structure with the lab's burial colouring in "
+            "PyMOL / [PyMOLish Studio](https://github.com/adrian-jasinski/"
+            "pymolish-studio) for publication figures — put the downloaded "
+            "structure file next to the .pml, then `pymol file.pml`. "
+            "[Browser demo](https://adrian-jasinski.github.io/pymolish-wasm/).")
 
 if P["accession"] == "P00698":
     left, right = st.columns([3, 2])
