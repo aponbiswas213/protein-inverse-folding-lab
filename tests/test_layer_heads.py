@@ -13,6 +13,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import gnn_v2_inference as gnn2
+import gnn_v3_inference as gnn3
+import gnn_v4_inference as gnn4
 import layer_heads as lh
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -78,6 +80,69 @@ class TestGnnV2(unittest.TestCase):
         p = gnn2.gnn_v2_probs(helix_backbone(30), weights=v1)
         self.assertEqual(p.shape, (30, 20))
         np.testing.assert_allclose(p.sum(1), 1.0, atol=1e-6)
+
+
+class TestGnnV3(unittest.TestCase):
+    def test_asset_shapes_and_provenance(self):
+        bundle = gnn2.load_weights(gnn3.DEFAULT_WEIGHTS)
+        self.assertEqual(bundle["hidden"], 128)
+        self.assertEqual(bundle["layers"], 4)
+        self.assertEqual(bundle["provenance"]["test_top1"], 0.2379)
+        self.assertEqual(bundle["provenance"]["test_top5"], 0.6047)
+        self.assertEqual(bundle["provenance"]["probs_source"], "own_gnn")
+        self.assertEqual(gnn3.PROVENANCE["test_top1"], 0.2379)
+        w = bundle["weights"]
+        self.assertEqual(w["encoder.0.weight"].shape, (128, 33))
+        self.assertEqual(w["msg_e.3.weight"].shape, (128, 65))
+        self.assertEqual(w["head.3.weight"].shape, (20, 128))
+        self.assertEqual(w["mu"].shape, (33,))
+
+    def test_probs_shape_rowsum_deterministic(self):
+        backbone = helix_backbone(40)
+        p1 = gnn3.gnn_v3_probs(backbone)
+        p2 = gnn3.gnn_v3_probs({"backbone": backbone,
+                                "ca": backbone[:, 1]})
+        self.assertEqual(p1.shape, (40, 20))
+        np.testing.assert_allclose(p1.sum(1), 1.0, atol=1e-6)
+        self.assertTrue((p1 > 0).all())
+        np.testing.assert_array_equal(p1, p2)
+
+    def test_small_protein_and_features(self):
+        p = gnn3.gnn_v3_probs(helix_backbone(6))
+        self.assertEqual(p.shape, (6, 20))
+        np.testing.assert_allclose(p.sum(1), 1.0, atol=1e-6)
+        backbone = helix_backbone(40)
+        X, neigh = gnn3.features33(backbone, backbone[:, 1])
+        self.assertEqual(X.shape, (40, 33))
+        src, dst, edge, kk = gnn3.build_graph65(backbone, k=24)
+        self.assertEqual(kk, 24)
+        self.assertEqual(edge.shape, (40 * 24, 65))
+
+
+class TestGnnV4(unittest.TestCase):
+    def test_provenance_and_asset(self):
+        self.assertEqual(gnn4.PROVENANCE["test_top1"], 0.2860)
+        self.assertEqual(gnn4.PROVENANCE["test_top5"], 0.6745)
+        self.assertEqual(gnn4.PROVENANCE["probs_source"], "own_gnn")
+        w = gnn4._decoder_weights()
+        self.assertEqual(w["a_aa_emb.weight"].shape, (20, 128))
+        self.assertEqual(w["b_mlp.0.weight"].shape, (256, 311))
+        self.assertEqual(w["b_mlp.6.weight"].shape, (20, 256))
+
+    def test_probs_shape_rowsum_deterministic(self):
+        backbone = helix_backbone(40)
+        p1 = gnn4.gnn_v4_probs(backbone)
+        p2 = gnn4.gnn_v4_probs({"backbone": backbone,
+                                "ca": backbone[:, 1]})
+        self.assertEqual(p1.shape, (40, 20))
+        np.testing.assert_allclose(p1.sum(1), 1.0, atol=1e-5)
+        self.assertTrue((p1 > 0).all())
+        np.testing.assert_array_equal(p1, p2)
+
+    def test_small_protein(self):
+        p = gnn4.gnn_v4_probs(helix_backbone(6))
+        self.assertEqual(p.shape, (6, 20))
+        np.testing.assert_allclose(p.sum(1), 1.0, atol=1e-5)
 
 
 class TestMacroHead(unittest.TestCase):
