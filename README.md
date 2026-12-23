@@ -23,7 +23,7 @@ Shape in, amino acids out — for as many proteins as possible.
 - **Paste sequence / FASTA**: validated sequence record with composition
   stats. Arbitrary sequences are **not** folded here — no structure is
   predicted from sequence alone.
-- Live/uploaded structures use Apon's own GNN (NumPy inference, 19.8% top-1
+- Live/uploaded structures use Apon's own GNN v4 (NumPy inference, 28.6% top-1 / 67.5% top-5 cluster-held-out,
   held-out, `probs_source=own_gnn`) because ProteinMPNN needs PyTorch,
   which Streamlit Community Cloud cannot reliably run. Library =
   ProteinMPNN (`probs_source=proteinmpnn`). Every load shows structural

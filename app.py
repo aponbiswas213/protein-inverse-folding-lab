@@ -23,7 +23,7 @@ import protein_core as pc
 import connector_runtime as cr
 import design_engine as de
 import failure_isolation as fi
-from gnn_v2_inference import gnn_v2_probs
+from gnn_v4_inference import gnn_v4_probs
 from layer_heads import macro_score, function_score, binding_score
 from pymol_export import build_pml
 
@@ -249,7 +249,7 @@ def build_P_from_legacy(parsed, *, name, accession, organism="", note="",
             f"Protein has {len(parsed['seq'])} residues — platform cap is "
             f"{MAX_LEN} for interactive surface/prediction. Use the "
             "residue-range boxes to load a domain (e.g. 1–800) instead.")
-    probs = gnn_v2_probs(parsed)  # scaled 3,223-protein GNN, NumPy parity-verified
+    probs = gnn_v4_probs(parsed)  # Round-6 v4: v3 encoder TTA + AR decoder, NumPy parity-verified
     verts, faces, colors, v_res, method = pc.surface_mesh(parsed)
     pred = "".join(AA[i] for i in probs.argmax(1))
     recovery = float(np.mean([a == b for a, b in zip(pred, parsed["seq"])]))
@@ -498,7 +498,7 @@ def build_P_from_af_record(mode_key, record, source_kind="live"):
         structure, chain=chain, lo=int(lo) or None, hi=int(hi) or None,
         name=record.name or acc, accession=acc, organism=record.organism,
         source=("AlphaFold DB structure (external prediction, pLDDT) · "
-                "Apon scaled GNN probabilities (own_gnn, 18.8% top-1 cluster-held-out)"),
+                "Apon GNN v4 probabilities (own_gnn, 28.6% top-1 cluster-held-out)"),
         source_kind=source_kind,
         structure_filename=f"{acc}.pdb",
         download_note=("Reconstructed PDB from the parsed AlphaFold "
@@ -1430,13 +1430,16 @@ def provenance_cards(P, selected):
         provenance_card(c1, "Inverse-folding probabilities p(AA | backbone)", "model", [
             ("Model / version", "Apon's own message-passing GNN, NumPy inference "
              "in-app (ProteinMPNN needs PyTorch, unavailable on this cloud)"),
-            ("Training data", "Round-4 scaled GNN: 3,223 proteins / 657,942 "
-             "residues, cluster-level split (harder than protein-level); "
-             "in-app NumPy weights are this scaled GNN (parity-verified: "
-             "max prob diff 3.9e-07 vs PyTorch, held-out reproduced exactly)"),
-            ("Benchmark", "scaled GNN 18.8% top-1 on untouched cluster-split test "
-             "(harder split than the earlier 19.8% protein-level result, not a "
-             "regression) / 55.5% top-5 — far below "
+            ("Training data", "Round-6 GNN v4 (v3 geometry encoder + autoregressive "
+             "neighbour-identity decoder ensemble): 3,223 proteins / "
+             "657,942 residues, cluster-level split (harder than "
+             "protein-level); 33 node / 65 edge backbone-geometry "
+             "features, hidden 128, 4 layers, neighbour-subset TTA; decoder "
+             "commits confident positions round by round from backbone "
+             "alone; in-app NumPy parity-verified vs PyTorch)"),
+            ("Benchmark", "GNN v4 28.6% top-1 / 67.5% top-5 on the "
+             "cluster-split test (v3 was 23.8% / 60.5%; "
+             "paired gain +4.8 pp) — still far below "
              f"ProteinMPNN; this protein top-1 recovery {P['recovery']*100:.1f}%"),
             ("Confidence", f"selected residue p(top AA) = {p_top:.2f}; weak model, "
              "so probabilities are soft — read rankings, not exact values"),
@@ -1657,8 +1660,8 @@ try:
                     name=record.title or f"PDB {pid}", accession=pid,
                     source=("RCSB PDB experimental structure (external; "
                             "confidence column is B-factor, not pLDDT) · "
-                            "Apon scaled GNN probabilities (own_gnn, "
-                            "18.8% top-1 cluster-held-out)"),
+                            "Apon GNN v4 probabilities (own_gnn, "
+                            "28.6% top-1 cluster-held-out)"),
                     source_kind="rcsb", structure_filename=f"{pid}.pdb",
                     download_note=("Reconstructed PDB from the parsed RCSB "
                                    "coordinates (selected chain/range, "
@@ -1717,8 +1720,8 @@ try:
                         record, chain=chain, lo=int(lo) or None,
                         hi=int(hi) or None,
                         name=record.title or up.name, accession=stem,
-                        source=(f"Uploaded {record.format} file · Apon scaled GNN "
-                                "probabilities (own_gnn, 18.8% top-1 "
+                        source=(f"Uploaded {record.format} file · Apon GNN v4 "
+                                "probabilities (own_gnn, 28.6% top-1 "
                                 "cluster-held-out)"),
                         source_kind="upload",
                         structure_text=data.decode("utf-8", "replace"),
@@ -2371,11 +2374,15 @@ if variant_text.strip():
 st.header("The seven layers — measured results")
 layers = [
     ("L1 · Shape → amino acids", "done", "MEASURED",
-     "Round 4 scale: 3,223 proteins, 657,942 residues (497,587 pLDDT≥70), 8 taxa, "
-     "cluster-level split. Apon's scaled GNN 18.8% top-1 on the untouched cluster-split "
-     "test (MLP 15.8%, shuffled 4.7%) — lower than the earlier 19.8% because the split is "
-     "harder (homologues cannot straddle train/test), not a regression; in-app NumPy "
-     "weights are now this scaled GNN (parity-verified vs PyTorch). ProteinMPNN kept-residue top-1 43.5%, "
+     "Round 4/5 scale: 3,223 proteins, 657,942 residues (497,587 pLDDT≥70), 8 taxa, "
+     "cluster-level split. Apon's GNN v4 (Round-5 geometry encoder with "
+     "neighbour-subset TTA fixing a train/inference mismatch, plus a Round-6 "
+     "autoregressive neighbour-identity decoder ensemble) reaches 28.6% top-1 / "
+     "67.5% top-5 on the cluster-split test, up from v3's 23.8% / 60.5% "
+     "(paired gain +4.8 pp, 95% CI [+4.4, +5.2]); v3 itself was up from v2's "
+     "18.8% / 55.5% from geometry features. In-app NumPy weights are v4 "
+     "(parity-verified vs PyTorch; ~6 s at the 1,500-residue cap). "
+     "ProteinMPNN kept-residue top-1 43.5%, "
      "isotonic calibration ECE 0.0050, abstention 90% accuracy at 19% coverage. "
      "Family split is a k-mer cluster approximation, not MMseqs2.",
      "reliability_by_burial.png"),
